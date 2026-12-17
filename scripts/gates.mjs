@@ -15,7 +15,7 @@ export const GATED = [
   ['src/mind.mjs', ['test/mind.test.mjs']],
   ['src/peer.mjs', ['test/peer.test.mjs']],
   ['src/bundle.mjs', ['test/bundle.test.mjs']],
-  ['genome/cell.mjs', ['test/page.test.mjs']],
+  ['genome/cell.mjs', ['test/genome.test.mjs']],
 ];
 export const NOTHING_TO_MUTATE = {
   'genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs': "the estate genome's hook template, byte for byte; gated in estate-genome",

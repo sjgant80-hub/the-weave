@@ -1,0 +1,22 @@
+{
+ "note": "after the sealed run; not a claim; the same 213 sealed held-out notes",
+ "n": 213,
+ "escalated": 57,
+ "tinyAcc": 0.5539906103286385,
+ "bigAcc": 0.7089201877934272,
+ "big2Acc": 0.6807511737089202,
+ "bigWrongGivenTinyWrong": 0.47368421052631576,
+ "bigWrongGivenTinyRight": 0.1440677966101695,
+ "big2WrongGivenTinyWrong": 0.49473684210526314,
+ "big2WrongGivenTinyRight": 0.17796610169491525,
+ "gateWithBig": {
+  "withGate": 0.6103286384976526,
+  "random": 0.5962910798122057,
+  "margin": 0.014037558685446871
+ },
+ "gateWithBigOtherView": {
+  "withGate": 0.6103286384976526,
+  "random": 0.5872065727699536,
+  "margin": 0.023122065727699037
+ }
+}

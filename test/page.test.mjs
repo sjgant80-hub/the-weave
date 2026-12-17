@@ -4,7 +4,6 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { page, KERNELS, scopeAll, runnerFile } from '../scripts/make-page.mjs';
 import STANDARD from '../vendor/house/standard.mjs';
-import { judge, inLane } from '../genome/cell.mjs';
 
 const root = new URL('..', import.meta.url), ROOT = fileURLToPath(root).replace(/[\\/]$/, '');
 const read = (p) => readFileSync(new URL(p, root), 'utf8').split('\r\n').join('\n');
@@ -30,12 +29,6 @@ test('nothing on the page is dead: every button is wired, every link on the page
   for (const m of template.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(m[1]), `a link goes to #${m[1]}, which is not on the page`);
   const visible = html.slice(html.indexOf('<body>'), html.indexOf('<script type="module">'));
   for (const m of visible.matchAll(/href="([^"#][^"]*)"/g)) if (!/^https?:/.test(m[1])) assert.ok(existsSync(new URL(m[1], root)), `a link goes to ${m[1]}, which is not in the repository`);
-});
-
-test('the genome cell tells the seed\'s good run from its bad one', async () => {
-  assert.equal(await judge(seed.judge.cases.good), 'verified'); assert.equal(await judge(seed.judge.cases.bad), 'unverified');
-  assert.equal(await judge(null), 'refused'); assert.equal(await inLane(seed.boundary.inLane), true); assert.equal(await inLane(seed.boundary.outOfLane), false);
-  assert.ok(seed.purpose.length >= 20 && seed.purpose.length <= 400);
 });
 
 test('the offline runner is the same kernels and the same command line the page offers to download', () => {

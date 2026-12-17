@@ -70,7 +70,7 @@ export function build(root = '.') {
   const portable = scoped.filter(([ns]) => PORTABLE.includes(ns)).map(([, c]) => c).join('\n\n');
   const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const opt = (p) => { try { return JSON.parse(read(p)); } catch { return null; } };
-  const data = { run: opt('data/run.json'), model: opt('data/models/weave-text.json'), sample: read('data/sample-notes.txt'), organs: opt('vendor/organs/SOURCE.json'), gates: opt('data/gates.json'), u5: opt('data/u5.json'), seal: opt('SEAL.json') };
+  const data = { run: opt('data/run.json'), model: opt('data/models/weave-text.json'), sample: read('data/sample-notes.txt'), organs: opt('vendor/organs/SOURCE.json'), gates: opt('data/gates.json'), u5: opt('data/u5.json'), seal: opt('SEAL.json'), diag: opt('data/diagnose-u2.json') };
   return read('page/template.html').replace('/*HOUSE_CSS*/', () => read('vendor/house/house.css').trim()).replace('/*PAGE_CSS*/', () => read('page/style.css').trim())
     .replace('/*EXPLAINERS*/', () => read('page/explainers.html').trim()).replace('/*KERNELS*/', () => kernels)
     .replace('/*SOURCES*/', () => `// the portable kernels as text, for the mind's worker and the offline runner\nconst SOURCES = ${json(portable)};\nconst RUNNER_TAIL = ${json(read('page/runner-tail.mjs'))};\nconst RUNNER_HEAD = ${json(runnerHead())};\nconst WORKER_CODE = ${json(read('page/worker.js'))};`)

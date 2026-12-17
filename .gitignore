@@ -6,3 +6,6 @@ dist/u4-bundle.json
 .wj/
 .wj-log.txt
 .sealed-run.log
+.sealed-run2.log
+.gates.log
+.diag.log

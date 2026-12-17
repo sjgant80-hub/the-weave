@@ -21,7 +21,7 @@ const model = TTT.fromJSON(JSON.parse(readFileSync('data/models/weave-text.json'
 const mind = M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 });
 mind.readIds = mind.items.map((x) => x.id); M.learn(mind);   // the tiny node is independent of the memory: the same fit as the sealed run's
 const K = mind.K, rd = mind.items;
-const tinyM = TN.tinyModel(mind.tiny).model, bigM = TN.fitHidden(TN.rowsOf(rd), K, mind.seed + 99);
+const tinyM = TN.tinyModel(mind.tiny).model, bigM = TN.fitHidden(TN.rowsOf(rd), K, mind.seed + 99).model;
 const rowsB = rd.map((it) => ({ idx: P.viewB(it.text), y: it.topic })), bigB = TN.fitHidden(rowsB, K, mind.seed + 98);
 const top = (p) => p.indexOf(Math.max(...p));
 const rows = held.map((q) => {
