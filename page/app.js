@@ -13,7 +13,7 @@ function render() {
   S.verdicts = CLAIMS.verdicts(S.run);
   const rc = CLAIMS.receipts(S.run);
   $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>`).join('') : `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">The sealed run. ${SEALING}</div></div>`;
-  $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.bar)}</span></div><div class="rs">${v.pass === null ? SEALING : `<span class="tag ${v.pass ? 'pass' : 'red'}">${v.pass ? 'pass' : 'red, kept'}</span> ${esc(v.result)}`}</div></div>`).join('');
+  $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.bar)}</span></div><div class="rs">${v.pass === null ? SEALING : `<span class="tag ${v.pass ? 'pass' : 'rd'}">${v.pass ? 'pass' : 'red, kept'}</span> ${esc(v.result)}`}</div></div>`).join('');
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
   $('facet').innerHTML = S.run ? `${n(true)} claims passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
   if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
@@ -111,7 +111,7 @@ function renderAnswer(o, extra) {
   const lean = o.notes.map((n) => `<li><b>${esc(n.topic.replace(/\s*\(.*$/, ''))}</b> ${esc(n.text)}…</li>`).join('');
   $('answer').innerHTML = `<div class="big">${esc(o.topic.replace(/\s*\(.*$/, ''))}</div><div class="mini">${pct(o.p)} sure · ${o.escalated ? 'the tiny node was unsure, so the big node answered' : 'the tiny node answered alone'}${extra || ''}</div><ul class="notes">${lean}</ul>`;
   const t = o.tiny, b = o.big;
-  $('route').innerHTML = `<div class="rt"><span class="nd">tiny</span> <b>${esc(t.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(t.p)} · entropy ${t.h.toFixed(2)} vs gate ${o.thr.toFixed(2)} → ${o.escalated ? '<span class="tag red">escalate</span>' : '<span class="tag pass">settled</span>'}</div>${b ? `<div class="rt"><span class="nd big">big</span> <b>${esc(b.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(b.p)}</div>` : ''}`;
+  $('route').innerHTML = `<div class="rt"><span class="nd">tiny</span> <b>${esc(t.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(t.p)} · entropy ${t.h.toFixed(2)} vs gate ${o.thr.toFixed(2)} → ${o.escalated ? '<span class="tag rd">escalate</span>' : '<span class="tag pass">settled</span>'}</div>${b ? `<div class="rt"><span class="nd big">big</span> <b>${esc(b.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(b.p)}</div>` : ''}`;
   $('meters').innerHTML = `asked <b>${o.asked}</b> · escalated <b>${o.escalatedCount}</b> (${o.asked ? pct(o.escalatedCount / o.asked) : '0%'})<br>tiny node: ${fmt(o.ops.tiny)} multiply-adds · big node: ${fmt(o.ops.big)}<br>gate: baseline ${o.coord.mean.toFixed(2)} ± ${o.coord.sd.toFixed(2)}`;
 }
 async function guarded(label, fn) {
