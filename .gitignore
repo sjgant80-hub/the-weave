@@ -9,3 +9,4 @@ dist/u4-bundle.json
 .sealed-run2.log
 .gates.log
 .diag.log
+.walk.log

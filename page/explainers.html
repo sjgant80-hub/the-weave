@@ -24,6 +24,7 @@
 
 <details class="honest wide reveal" id="how"><summary>How it works, traced from a real run</summary><div class="in">
   <div id="traceBox">Sealing now.</div>
+  <p><b>Two words used above.</b> <i>Frozen</i> is the same weights with learning switched off. <i>Reset</i> is the same layer started fresh at each note, carrying nothing from earlier ones. The memory's claim is that carrying beats both.</p>
   <p>Read the trace left to right. The state is the planner's own view: how ready the mind is for each group of topics, and how familiar its memory is. It imagines reading, picks the cheapest plan that gets ready for the question, and acts on the first step.</p>
   <div class="diagram" aria-label="The flow of one question through the five organs"><svg viewBox="0 0 900 250" role="img" aria-label="Notes flow into the memory and the tiny node. A question goes to the tiny node; the gate sends unsure ones to the big node. The planner reads the memory state and chooses notes to read. The tongue carries messages to a second node joined by one rotation.">
     <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#49e8c8"/></marker></defs>
@@ -92,6 +93,7 @@
   <ul class="plain">
     <li><b>The text model is small.</b> The memory reads characters with a layer of 64 by 128 fast weights. It remembers style and recent words; it does not write or reason.</li>
     <li><b>The memory helps on the note in hand, and a turn on; more reading does not add.</b> In the sealed run its gain over a reset layer appears after the first turn and then stays flat, and it gives no help on words from earlier turns. It is a working memory of a few thousand characters, not an archive. The archive is the tiny node and the notes themselves.</li>
+    <li><b>How fast it reads.</b> About 1,000 to 2,500 characters a second on a laptop CPU, so 180,000 characters take one to three minutes. Practising adds a few more. Larger piles want patience, or a smaller first batch.</li>
     <li><b>The planner plans reading.</b> Its actions are "read the next notes of group g" and "answer". Up to five groups of topics.</li>
     <li><b>The tongue carries up to 24 topics.</b> More than that needs a second tongue.</li>
     <li><b>Linked, not fused.</b> live-weights' WebGPU kernel and femto-cube's loaded vertex 7 are not on this page's path. Bring-your-own-key and WebLLM are not in this version.</li>
