@@ -229,6 +229,8 @@ const ready = (async () => {
   } else { say('This browser cannot run the mind: it needs Web Workers.'); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { try { await navigator.serviceWorker.register('sw.js'); } catch { /* offline use is optional */ } }
   HOUSE.reveal(document); HOUSE.light(document);
+  // the page's own typefaces are part of loading it: every face is fetched before the audit starts counting, so a call after that is a call
+  if (document.fonts && document.fonts.load) { try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => null))); await document.fonts.ready; } catch { /* no font API */ } }
   armAudit();
 })();
 window.__build = { ready, S, render, rejudge, call, runnerText, doIndex, doRead, doPractise, doAsk, doPlan, doPeer, doExport };
