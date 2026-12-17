@@ -20,7 +20,7 @@ import { stream } from '../vendor/organs/femto-cube/coordinator.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
 const BIN = opt('--bin', 'seal'), MODEL = opt('--model', 'data/models/weave-text.json'), OUT = opt('--out', BIN === 'seal' ? 'data/run.json' : 'data/dev-run.json');
 const ONLY = opt('--only', 'U1,U2,U3,U4,U6,U7').split(',');
-export const CFG = { bin: BIN, books: 8, perBook: 80, minParas: 250, seed: 'weave-' + BIN, corpusSeed: 11, holdEvery: 3, session: { turns: 10, itemsPerTurn: 2, probes: 12 }, practise: { episodes: 60, steps: 500, seed: 5 }, questions: 60, anchors: 120, k: 40 };
+export const CFG = { round: 2, bin: BIN, books: 8, perBook: 80, minParas: 250, seed: 'weave-' + BIN, corpusSeed: 11, holdEvery: 3, session: { turns: 10, itemsPerTurn: 2, probes: 12 }, practise: { episodes: 60, steps: 500, seed: 5 }, questions: 60, anchors: 120, k: 40 };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const t0 = Date.now(), log = (...x) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...x);
 const model = TTT.fromJSON(JSON.parse(readFileSync(MODEL, 'utf8')));
@@ -94,7 +94,8 @@ if (ONLY.includes('U3')) {
   const mind = M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 });
   const pr = await M.practise(mind, CFG.practise);
   log('practise', JSON.stringify(pr));
-  const Q = held.slice(0, CFG.questions), grp = (q) => mind.groupOf[q.topic], per = [];
+  // round 2: the questions are spread evenly over all the held-out notes (round 1 took the first 60 by number, which are the first topics only)
+  const Q = Array.from({ length: CFG.questions }, (_, i) => held[Math.floor((i * held.length) / CFG.questions)]), grp = (q) => mind.groupOf[q.topic], per = [];
   let readAllAcc = null;
   if (full) { const rows = Q.map((q) => { const x = M.ask(full, q.text, { force: 'big' }); return x && x.topic === q.topic; }); readAllAcc = acc(rows); }
   for (const [i, q] of Q.entries()) {
@@ -129,14 +130,14 @@ if (ONLY.includes('U4')) {
   const tongueDims = P.vocab(full.K);
   const b0 = toBundle(full, { tongue: null, peer: null }), text = JSON.stringify(b0), back = fromBundle(JSON.parse(text));
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  const qs = held.slice(0, 30);
+  const qs = Array.from({ length: 30 }, (_, i) => held[Math.floor((i * held.length) / 30)]);
   const answers = qs.map((q) => same(M.ask(full, q.text, { force: 'tiny' }), M.ask(back.mind, q.text, { force: 'tiny' })));
   const bigSame = qs.slice(0, 10).map((q) => same(M.ask(full, q.text, { force: 'big' }), M.ask(back.mind, q.text, { force: 'big' })));
   // read three more notes in both; the memory, the tiny node and the gate must stay identical
   const more = held.slice(30, 33), a1 = { ...full, mem: { ...full.mem }, readIds: full.readIds.slice(), tiny: { ...full.tiny, W: full.tiny.W.slice(), G: full.tiny.G.slice(), b: full.tiny.b.slice(), Gb: full.tiny.Gb.slice() }, coord: { ...full.coord } };
   const a2 = back.mind; for (const m of [a1, a2]) { M.readItems(m, more.map((x, k) => ({ ...x, id: 90000 + k })), true); }
   const memSame = same(MEM.toJSON(a1.mem), MEM.toJSON(a2.mem)), tinySame = Buffer.compare(Buffer.from(a1.tiny.W.buffer), Buffer.from(a2.tiny.W.buffer)) === 0;
-  const flipped = text.replace('"sha256":"' + b0.sha256.slice(0, 4), '"sha256":"0000'), tamper = fromBundle(JSON.parse(flipped)) === null && fromBundle(JSON.parse(text.replace(held[0].text.slice(0, 12), 'XXXXXXXXXXXX'))) === null;
+  const flipped = text.replace('"sha256":"' + b0.sha256.slice(0, 4), '"sha256":"0000'), tamper = fromBundle(JSON.parse(flipped)) === null && fromBundle(JSON.parse(text.replace(backlog[0].text.slice(0, 12), 'XXXXXXXXXXXX'))) === null;
   mkdirSync('dist', { recursive: true }); writeFileSync('dist/u4-bundle.json', text);
   run.u4 = { bytes: text.length, answersSame: acc(answers), bigSame: acc(bigSame), n: qs.length, memorySame: memSame, tinySame, tamperRefused: tamper, sha256: b0.sha256 };
   if (existsSync('dist/weave-runner.mjs')) {

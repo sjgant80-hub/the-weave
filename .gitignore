@@ -5,3 +5,4 @@ dist/u4-bundle.json
 *.tmp.mjs
 .wj/
 .wj-log.txt
+.sealed-run.log

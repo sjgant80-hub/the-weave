@@ -75,6 +75,22 @@ the carried fast weights help on those probes). The run repeats U3 with the fami
 and in planning (`blindAcc`, `blindSpent`) and reports both next to U3. No bar: it says how much of the plan rests on the
 memory's own state rather than on what the tiny node learned from reading.
 
+## Round 2 (made after round 1's run, before round 2's)
+
+Round 1's run is kept as `data/run-r1.json` (its seal as `data/SEAL-r1.json`). It was made with these claims, these bars and
+these kernels. Reading the record afterwards, two defects in the run script (not in the kernels, not in the bars) showed:
+
+- **U3's questions were the first 60 held-out notes by number.** Notes are numbered by topic, so all 60 came from the first
+  topics and the planner's "read the question's own group" was nearly always group 0. The 60 questions now stand evenly over
+  all the held-out notes.
+- **U4's tamper check altered text that is not in the bundle** (a held-out note, not a backlog note), so it changed nothing
+  and the unchanged bundle was rightly accepted. It now alters a note that is in the bundle.
+
+Round 2 re-makes U3 and U4 only, with the script as fixed and everything else byte for byte: the claims, the bars, the kernels,
+the corpus and the models (SEAL.json is re-made, and differs from `data/SEAL-r1.json` only in `scripts/sealed-run.mjs` and
+this file). U1, U1R, U2, U6 and U7 are taken from round 1: their runs are unaffected by either defect. Both rounds' numbers
+are on the page.
+
 ## What is not claimed
 
 One sealed run is one sealed run. It says nothing about other inputs. The memory model reads characters: it remembers
