@@ -153,6 +153,7 @@ async function doAsk() {
   const o = await guarded('Ask', () => call('ask', { text }));
   if (!o) return;
   if (o.error) { say(o.error); return; }
+  S.last = { text, notes: o.notes }; $('bByok').disabled = false;
   renderAnswer(o);
 }
 async function doPlan() {
@@ -166,6 +167,17 @@ async function doPlan() {
   if (r.answer) renderAnswer(r.answer, ` · plan: ${esc(steps)} · ${fmt(r.spent)} characters read in all`);
   else $('answer').innerHTML = `<div class="big">no answer yet</div><div class="mini">The plan was ${esc(steps)}, but nothing had been read to answer from.</div>`;
   say(`Planned and answered: ${steps}.`);
+}
+async function doByok() {
+  const url = $('kUrl').value.trim().replace(/\/$/, ''), key = $('kKey').value, model = $('kModel').value.trim(), L = S.last;
+  if (!L) { $('byokOut').textContent = 'Ask the mind first; this sends that note and its nearest notes.'; return; }
+  if (!/^https:\/\//.test(url) || !key || !model) { $('byokOut').textContent = 'Give an https address, a model and a key.'; return; }
+  $('byokOut').textContent = `Sending one note and three nearest notes to ${new URL(url).host} …`;
+  try {
+    const r = await fetch(`${url}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages: [{ role: 'system', content: `File the note under exactly one of these topics: ${S.info.topics.map((t) => t.name).join('; ')}. Reply with the topic and one sentence.` }, { role: 'user', content: `Note: ${L.text}\n\nNearest notes:\n${L.notes.map((n) => `[${n.topic}] ${n.text}`).join('\n')}` }] }) });
+    const j = await r.json();
+    $('byokOut').textContent = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || `The address answered with an error: ${r.status}.`;
+  } catch (e) { $('byokOut').textContent = `That did not go through: ${e.message}.`; }
 }
 async function doCold() {
   const r = await guarded('Forget', () => call('cold'));
@@ -220,7 +232,7 @@ const ready = (async () => {
   $('rejudge').addEventListener('click', rejudge);
   if (startWorker()) {
     $('bIndex').addEventListener('click', doIndex); $('bRead').addEventListener('click', doRead); $('bPractise').addEventListener('click', doPractise);
-    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bExport').addEventListener('click', doExport);
+    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bByok').addEventListener('click', doByok); $('bExport').addEventListener('click', doExport);
     $('useSample').addEventListener('click', () => { $('notes').value = DATA.sample; say('The sample notes are in. Press Index.'); });
     $('noteFile').addEventListener('change', async (e) => { const parts = []; for (const f of e.target.files) parts.push(`### FILE ${f.name.replace(/\.[^.]+$/, '')}\n\n${await f.text()}`); $('notes').value = parts.join('\n\n'); say(`${e.target.files.length} file(s) loaded, one topic each. Press Index.`); });
     $('loadMind').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) doLoad(f); });

@@ -219,6 +219,8 @@ table.t th{color:var(--muted);font-weight:500}
 details.honest.wide{max-width:none}
 .credits{font-size:13px;color:var(--soft)}
 @media(max-width:860px){.steps{grid-template-columns:1fr 1fr}.three.live{grid-template-columns:1fr}.hero .wrap{padding-block:5vh 3vh}.glass.mind{padding:16px 12px}}
+
+.byok{margin-top:10px;border-top:1px solid var(--line2);padding-top:8px}.byok summary{cursor:pointer;font:500 12.5px var(--sans);color:var(--soft)}.byok .row label{display:flex;flex-direction:column;font:500 11.5px var(--mono);color:var(--muted);gap:4px}.byok input{background:rgba(2,7,12,.6);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 10px;font:500 12px var(--mono)}
 </style>
 </head>
 <body>
@@ -264,6 +266,12 @@ details.honest.wide{max-width:none}
           </div>
           <div class="answer" id="answer" aria-live="polite">Nothing asked yet.</div>
           <div class="route" id="route"></div>
+          <details class="byok"><summary>Optional: a bigger model of your own</summary>
+            <p class="hint">Off unless you fill it in. It sends your note and its three nearest notes to the address you type, with your key, and nowhere else. The key stays in this tab's memory.</p>
+            <div class="row"><label for="kUrl">Address<input id="kUrl" type="text" placeholder="https://api.example.com/v1" autocomplete="off"></label><label for="kModel">Model<input id="kModel" type="text" placeholder="model name" autocomplete="off"></label><label for="kKey">Key<input id="kKey" type="password" autocomplete="off"></label></div>
+            <div class="row"><button id="bByok" class="btn ghost" type="button" disabled>Ask it with my key</button></div>
+            <div class="out" id="byokOut" aria-live="polite"></div>
+          </details>
         </div>
       </div>
       <div class="three live">
@@ -326,7 +334,7 @@ details.honest.wide{max-width:none}
     <tr><td><a href="https://sjgant80-hub.github.io/emergent-language/">emergent-language</a></td><td>Tongue: a compact private code two nodes grow</td><td>every message between the two nodes</td><td><span class="tag pass">fused</span> U6</td></tr>
     <tr><td><a href="https://sjgant80-hub.github.io/platonic-stitch/">platonic-stitch</a></td><td>Alignment: two encoders joined by one rotation</td><td>the second node's view of your notes</td><td><span class="tag pass">fused</span> U7</td></tr>
   </tbody></table></div>
-  <p>Linked, not fused: live-weights' WebGPU kernel (the memory here reads on its gated CPU kernel), and femto-cube's loaded vertex 7 (a downloaded model; the big node here is built in the tab instead).</p>
+  <p>Two choices, stated as they are. The memory reads on the gated CPU kernel: live-weights' WebGPU kernel keeps its fast weights in one workgroup's memory (32 KB at most) and this memory's are 128 KB. The big node is built in the tab from your notes, so nothing is downloaded; femto-cube's loaded vertex 7 is a downloaded model and is left out, with the optional key box above standing in for a bigger model of your own.</p>
 </div></details>
 
 <details class="honest wide reveal" id="how"><summary>How it works, traced from a real run</summary><div class="in">
@@ -406,7 +414,7 @@ details.honest.wide{max-width:none}
     <li><b>How fast it reads.</b> About 1,000 to 2,500 characters a second on a laptop CPU, so 180,000 characters take one to three minutes. Practising adds a few more. Larger piles want patience, or a smaller first batch.</li>
     <li><b>The planner plans reading.</b> Its actions are "read the next notes of group g" and "answer". Up to five groups of topics.</li>
     <li><b>The tongue carries up to 24 topics.</b> More than that needs a second tongue.</li>
-    <li><b>Linked, not fused.</b> live-weights' WebGPU kernel and femto-cube's loaded vertex 7 are not on this page's path. Bring-your-own-key and WebLLM are not in this version.</li>
+    <li><b>Left out on purpose.</b> live-weights' WebGPU kernel (this memory is wider than its workgroup memory), femto-cube's downloaded vertex 7 and WebLLM (each needs a download, and this page downloads nothing after it loads). The key box is the only door out, and it is shut until you fill it in.</li>
     <li><b>One sealed run.</b> It was made on public-domain books. Your notes will differ; run your own and read the numbers on the page.</li>
   </ul>
 </div></details>
@@ -5596,6 +5604,7 @@ async function doAsk() {
   const o = await guarded('Ask', () => call('ask', { text }));
   if (!o) return;
   if (o.error) { say(o.error); return; }
+  S.last = { text, notes: o.notes }; $('bByok').disabled = false;
   renderAnswer(o);
 }
 async function doPlan() {
@@ -5609,6 +5618,17 @@ async function doPlan() {
   if (r.answer) renderAnswer(r.answer, ` · plan: ${esc(steps)} · ${fmt(r.spent)} characters read in all`);
   else $('answer').innerHTML = `<div class="big">no answer yet</div><div class="mini">The plan was ${esc(steps)}, but nothing had been read to answer from.</div>`;
   say(`Planned and answered: ${steps}.`);
+}
+async function doByok() {
+  const url = $('kUrl').value.trim().replace(/\/$/, ''), key = $('kKey').value, model = $('kModel').value.trim(), L = S.last;
+  if (!L) { $('byokOut').textContent = 'Ask the mind first; this sends that note and its nearest notes.'; return; }
+  if (!/^https:\/\//.test(url) || !key || !model) { $('byokOut').textContent = 'Give an https address, a model and a key.'; return; }
+  $('byokOut').textContent = `Sending one note and three nearest notes to ${new URL(url).host} …`;
+  try {
+    const r = await fetch(`${url}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ model, messages: [{ role: 'system', content: `File the note under exactly one of these topics: ${S.info.topics.map((t) => t.name).join('; ')}. Reply with the topic and one sentence.` }, { role: 'user', content: `Note: ${L.text}\n\nNearest notes:\n${L.notes.map((n) => `[${n.topic}] ${n.text}`).join('\n')}` }] }) });
+    const j = await r.json();
+    $('byokOut').textContent = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || `The address answered with an error: ${r.status}.`;
+  } catch (e) { $('byokOut').textContent = `That did not go through: ${e.message}.`; }
 }
 async function doCold() {
   const r = await guarded('Forget', () => call('cold'));
@@ -5663,7 +5683,7 @@ const ready = (async () => {
   $('rejudge').addEventListener('click', rejudge);
   if (startWorker()) {
     $('bIndex').addEventListener('click', doIndex); $('bRead').addEventListener('click', doRead); $('bPractise').addEventListener('click', doPractise);
-    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bExport').addEventListener('click', doExport);
+    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bByok').addEventListener('click', doByok); $('bExport').addEventListener('click', doExport);
     $('useSample').addEventListener('click', () => { $('notes').value = DATA.sample; say('The sample notes are in. Press Index.'); });
     $('noteFile').addEventListener('change', async (e) => { const parts = []; for (const f of e.target.files) parts.push(`### FILE ${f.name.replace(/\.[^.]+$/, '')}\n\n${await f.text()}`); $('notes').value = parts.join('\n\n'); say(`${e.target.files.length} file(s) loaded, one topic each. Press Index.`); });
     $('loadMind').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) doLoad(f); });

@@ -19,7 +19,7 @@
     <tr><td><a href="https://sjgant80-hub.github.io/emergent-language/">emergent-language</a></td><td>Tongue: a compact private code two nodes grow</td><td>every message between the two nodes</td><td><span class="tag pass">fused</span> U6</td></tr>
     <tr><td><a href="https://sjgant80-hub.github.io/platonic-stitch/">platonic-stitch</a></td><td>Alignment: two encoders joined by one rotation</td><td>the second node's view of your notes</td><td><span class="tag pass">fused</span> U7</td></tr>
   </tbody></table></div>
-  <p>Linked, not fused: live-weights' WebGPU kernel (the memory here reads on its gated CPU kernel), and femto-cube's loaded vertex 7 (a downloaded model; the big node here is built in the tab instead).</p>
+  <p>Two choices, stated as they are. The memory reads on the gated CPU kernel: live-weights' WebGPU kernel keeps its fast weights in one workgroup's memory (32 KB at most) and this memory's are 128 KB. The big node is built in the tab from your notes, so nothing is downloaded; femto-cube's loaded vertex 7 is a downloaded model and is left out, with the optional key box above standing in for a bigger model of your own.</p>
 </div></details>
 
 <details class="honest wide reveal" id="how"><summary>How it works, traced from a real run</summary><div class="in">
@@ -99,7 +99,7 @@
     <li><b>How fast it reads.</b> About 1,000 to 2,500 characters a second on a laptop CPU, so 180,000 characters take one to three minutes. Practising adds a few more. Larger piles want patience, or a smaller first batch.</li>
     <li><b>The planner plans reading.</b> Its actions are "read the next notes of group g" and "answer". Up to five groups of topics.</li>
     <li><b>The tongue carries up to 24 topics.</b> More than that needs a second tongue.</li>
-    <li><b>Linked, not fused.</b> live-weights' WebGPU kernel and femto-cube's loaded vertex 7 are not on this page's path. Bring-your-own-key and WebLLM are not in this version.</li>
+    <li><b>Left out on purpose.</b> live-weights' WebGPU kernel (this memory is wider than its workgroup memory), femto-cube's downloaded vertex 7 and WebLLM (each needs a download, and this page downloads nothing after it loads). The key box is the only door out, and it is shut until you fill it in.</li>
     <li><b>One sealed run.</b> It was made on public-domain books. Your notes will differ; run your own and read the numbers on the page.</li>
   </ul>
 </div></details>

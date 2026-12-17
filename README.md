@@ -29,8 +29,9 @@ and the numbers are on the live page, worked out in your browser from [data/run.
 | [emergent-language](https://sjgant80-hub.github.io/emergent-language/) | tongue: a compact private code two nodes grow | fused (U6) |
 | [platonic-stitch](https://sjgant80-hub.github.io/platonic-stitch/) | alignment: two encoders joined by one rotation | fused (U7) |
 
-Linked, not fused: live-weights' WebGPU kernel (this memory is wider than that kernel holds, so it reads on the gated
-CPU kernel) and femto-cube's loaded vertex 7. Bring-your-own-key and WebLLM are not in this version.
+Left out on purpose: live-weights' WebGPU kernel (this memory's fast weights are 128 KB, the kernel's workgroup memory holds 32 KB, so
+the memory reads on the gated CPU kernel), and femto-cube's downloaded vertex 7 and WebLLM (the page downloads nothing after it loads). An
+optional bring-your-own-key box was added after the seal; it is shut until filled in, and U5 was measured with it shut, on the final page.
 
 ```
 node --test test/*.test.mjs                 # every kernel's tests, the page build, the house standard

@@ -56,6 +56,12 @@
           </div>
           <div class="answer" id="answer" aria-live="polite">Nothing asked yet.</div>
           <div class="route" id="route"></div>
+          <details class="byok"><summary>Optional: a bigger model of your own</summary>
+            <p class="hint">Off unless you fill it in. It sends your note and its three nearest notes to the address you type, with your key, and nowhere else. The key stays in this tab's memory.</p>
+            <div class="row"><label for="kUrl">Address<input id="kUrl" type="text" placeholder="https://api.example.com/v1" autocomplete="off"></label><label for="kModel">Model<input id="kModel" type="text" placeholder="model name" autocomplete="off"></label><label for="kKey">Key<input id="kKey" type="password" autocomplete="off"></label></div>
+            <div class="row"><button id="bByok" class="btn ghost" type="button" disabled>Ask it with my key</button></div>
+            <div class="out" id="byokOut" aria-live="polite"></div>
+          </details>
         </div>
       </div>
       <div class="three live">
