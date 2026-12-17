@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Weave · one sovereign mind in your browser</title>
+<meta name="description" content="Load your own notes. One mind in this tab remembers what it reads, answers cheap and asks a bigger node only when unsure, plans before it acts, and talks to other agents in a private tongue. Nothing leaves your device. Export the whole trained mind and run it offline.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/*HOUSE_CSS*/
+/*PAGE_CSS*/
+</style>
+</head>
+<body>
+<a class="skip" href="#glass">Skip to the mind</a>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's sealed claims: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · The Weave</p>
+    <h1>One mind, <em>on your own notes.</em></h1>
+    <p class="sub">It remembers what it reads, answers cheap, asks a bigger node only when unsure, and plans before it acts. In this tab. Nothing leaves your device.</p>
+    <div class="glass mind" id="glass">
+      <div class="steps">
+        <div class="step" id="s1"><span class="no">1</span><div><b>Your notes</b><span class="hint">Paste notes with a heading for each topic, or drop files.</span></div></div>
+        <div class="step" id="s2"><span class="no">2</span><div><b>Read them</b><span class="hint">The memory rewrites its weights as it reads.</span></div></div>
+        <div class="step" id="s3"><span class="no">3</span><div><b>Practise</b><span class="hint">The planner learns what reading does to the mind.</span></div></div>
+        <div class="step" id="s4"><span class="no">4</span><div><b>Ask</b><span class="hint">Give it a new note. It says which topic.</span></div></div>
+      </div>
+      <div class="two inputs">
+        <div class="box">
+          <h4>Your notes</h4>
+          <textarea id="notes" spellcheck="false" aria-label="Your notes, one heading per topic" placeholder="### Topic one&#10;&#10;A paragraph of notes.&#10;&#10;### Topic two&#10;&#10;Another paragraph."></textarea>
+          <div class="row">
+            <label for="noteFile" class="filebtn">Drop files<input id="noteFile" type="file" multiple accept=".txt,.md,.csv,.log,text/*"></label>
+            <button id="useSample" class="btn ghost" type="button">Use the sample notes</button>
+          </div>
+          <div class="row">
+            <button id="bIndex" class="btn primary" type="button">1 · Index</button>
+            <button id="bRead" class="btn primary" type="button" disabled>2 · Read all</button>
+            <button id="bPractise" class="btn primary" type="button" disabled>3 · Practise</button>
+          </div>
+          <p class="out" id="status" aria-live="polite">Paste notes or use the sample, then press Index.</p>
+          <div class="bar"><i id="prog"></i></div>
+        </div>
+        <div class="box">
+          <h4>Ask the mind</h4>
+          <textarea id="q" class="short" spellcheck="false" aria-label="A new note to file" placeholder="A new note. Which of your topics does it belong to?"></textarea>
+          <div class="row">
+            <button id="bAsk" class="btn primary" type="button" disabled>Ask</button>
+            <button id="bPlan" class="btn primary" type="button" disabled>Plan, then ask</button>
+            <button id="bPeer" class="btn ghost" type="button" disabled>Connect a second node</button>
+            <button id="bCold" class="btn ghost" type="button" disabled>Forget what it read</button>
+          </div>
+          <div class="answer" id="answer" aria-live="polite">Nothing asked yet.</div>
+          <div class="route" id="route"></div>
+        </div>
+      </div>
+      <div class="three live">
+        <div class="box"><h4>Memory · bits per character</h4><canvas id="memChart" width="520" height="150" role="img" aria-label="Bits per character as each turn of your notes is read: the memory carrying its state against the same weights frozen."></canvas><div class="key"><span><i style="background:#49e8c8"></i>memory, carried</span><span><i style="background:#6b7a88"></i>frozen</span></div></div>
+        <div class="box"><h4>Planner · what it sees</h4><div id="planBars" class="pbars">No plan yet.</div></div>
+        <div class="box"><h4>Router and tongue</h4><div id="meters" class="kv2">Nothing asked yet.</div></div>
+      </div>
+      <div class="row foot">
+        <button id="bExport" class="btn ghost" type="button" disabled>Export the whole mind</button>
+        <label for="loadMind" class="filebtn">Load a mind<input id="loadMind" type="file" accept=".json,application/json"></label>
+        <button id="bRunner" class="btn ghost" type="button">Offline runner</button>
+        <span class="badge on" id="net">network calls since load: 0</span>
+        <span class="badge" id="engine">engine: gated kernels on the CPU</span>
+      </div>
+    </div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">Sealing now.</p>
+</header>
+
+<main id="main">
+<section class="pad" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The sealed run</p>
+    <h2 class="claim reveal">Seven claims about the wiring. <b>One run, on books nothing was trained on.</b></h2>
+    <div class="stats" id="receipts">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad alt" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">The claims, written first</p>
+    <h2 class="claim reveal">The pass marks were fixed <b>before the run.</b></h2>
+    <div class="stack reveal" id="claimStack">Sealing now.</div>
+    <div class="glass reveal" style="text-align:left;margin-top:22px"><h3>Judge the run in this tab</h3><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+  </div>
+</section>
+
+<section class="pad" id="more">
+  <div class="wrap">
+    <p class="kline reveal">Underneath</p>
+    <h2 class="claim reveal">Five proven organs, <b>one mind.</b></h2>
+    /*EXPLAINERS*/
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">The Weave</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</div></div>
+    <div class="taglist"><span>›</span> Your notes stay in your tab.<br><span>›</span> Every number is a receipt you can re-run.</div>
+  </div>
+</footer>
+<script type="module">
+/*KERNELS*/
+
+/*SOURCES*/
+
+const DATA = /*DATA*/;
+
+/*APP*/
+</script>
+</body>
+</html>

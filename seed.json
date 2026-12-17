@@ -1,0 +1,233 @@
+{
+  "genome": "1",
+  "name": "the-weave",
+  "kind": "repo",
+  "purpose": "One sovereign mind in your browser: it remembers what it reads, answers cheap, plans before it acts, and speaks a private tongue to other agents. Built from the house standard: its claims are registered before the run, its page re-derives every number, and a failed claim stays on the page.",
+  "lane": {
+    "id": "the-weave-claims",
+    "accepts": "a recorded run of the weave: one measurement block for each claim, u1 to u7 (see CLAIMS.md)",
+    "refuses": "anything that is not a run"
+  },
+  "interface": {
+    "in": "{\"u1\":{\"last\":{\"carried\":3,\"frozen\":5,\"reset\":3.25},\"aheadShare\":1,\"recall\":{\"n\":280,\"carried\":3.5,\"frozen\":5,\"reset\":3.75}},\"u2\":{\"n\":200,\"escalated\":50,\"tinyAcc\":0.5,\"bigAcc\":0.75,\"gateAcc\":0.625,\"randomAcc\":0.5,\"tinyOnSettled\":0.75,\"tinyOnEscalated\":0.25,\"opsGate\":100,\"opsBig\":800},\"u3\":{\"n\":60,\"coldReads\":1,\"coldRightGroup\":0.5,\"warmAnswers\":1,\"plannedAcc\":0.5,\"randomAcc\":0.25,\"meanSpent\":1000…",
+    "out": "verified when every claim passes on the run; unverified when any fails; refused when what is given is not a run, or a claim has nothing measured"
+  },
+  "judge": {
+    "what": "a run is verified only when every pre-registered claim passes on it",
+    "run": "node genome/judge.mjs",
+    "cases": {
+      "good": {
+        "u1": {
+          "last": {
+            "carried": 3,
+            "frozen": 5,
+            "reset": 3.25
+          },
+          "aheadShare": 1,
+          "recall": {
+            "n": 280,
+            "carried": 3.5,
+            "frozen": 5,
+            "reset": 3.75
+          }
+        },
+        "u2": {
+          "n": 200,
+          "escalated": 50,
+          "tinyAcc": 0.5,
+          "bigAcc": 0.75,
+          "gateAcc": 0.625,
+          "randomAcc": 0.5,
+          "tinyOnSettled": 0.75,
+          "tinyOnEscalated": 0.25,
+          "opsGate": 100,
+          "opsBig": 800
+        },
+        "u3": {
+          "n": 60,
+          "coldReads": 1,
+          "coldRightGroup": 0.5,
+          "warmAnswers": 1,
+          "plannedAcc": 0.5,
+          "randomAcc": 0.25,
+          "meanSpent": 1000,
+          "readAllChars": 160000
+        },
+        "u4": {
+          "answersSame": 1,
+          "bigSame": 1,
+          "memorySame": true,
+          "tinySame": true,
+          "tamperRefused": true,
+          "runnerSame": 1
+        },
+        "u5": {
+          "calls": 0,
+          "actions": 12
+        },
+        "u6": {
+          "lossless": 1,
+          "ratioGrown": 8,
+          "ratioPlain": 4,
+          "bytesPerMessage": 2
+        },
+        "u7": {
+          "r1": 0.25,
+          "r5": 0.5,
+          "chance": 0.0078125,
+          "ownAcc": 0.5,
+          "viaRotationAcc": 0.5,
+          "unrotatedAcc": 0.125
+        }
+      },
+      "bad": {
+        "u1": {
+          "last": {
+            "carried": 3,
+            "frozen": 5,
+            "reset": 3.25
+          },
+          "aheadShare": 1,
+          "recall": {
+            "n": 280,
+            "carried": 3.5,
+            "frozen": 5,
+            "reset": 3.75
+          }
+        },
+        "u2": {
+          "n": 200,
+          "escalated": 50,
+          "tinyAcc": 0.5,
+          "bigAcc": 0.75,
+          "gateAcc": 0.5,
+          "randomAcc": 0.5,
+          "tinyOnSettled": 0.75,
+          "tinyOnEscalated": 0.25,
+          "opsGate": 100,
+          "opsBig": 800
+        },
+        "u3": {
+          "n": 60,
+          "coldReads": 1,
+          "coldRightGroup": 0.5,
+          "warmAnswers": 1,
+          "plannedAcc": 0.5,
+          "randomAcc": 0.25,
+          "meanSpent": 1000,
+          "readAllChars": 160000
+        },
+        "u4": {
+          "answersSame": 1,
+          "bigSame": 1,
+          "memorySame": true,
+          "tinySame": true,
+          "tamperRefused": true,
+          "runnerSame": 1
+        },
+        "u5": {
+          "calls": 0,
+          "actions": 12
+        },
+        "u6": {
+          "lossless": 1,
+          "ratioGrown": 8,
+          "ratioPlain": 4,
+          "bytesPerMessage": 2
+        },
+        "u7": {
+          "r1": 0.25,
+          "r5": 0.5,
+          "chance": 0.0078125,
+          "ownAcc": 0.5,
+          "viaRotationAcc": 0.5,
+          "unrotatedAcc": 0.125
+        }
+      }
+    }
+  },
+  "boundary": {
+    "run": "node genome/lane.mjs",
+    "inLane": {
+      "u1": {
+        "last": {
+          "carried": 3,
+          "frozen": 5,
+          "reset": 3.25
+        },
+        "aheadShare": 1,
+        "recall": {
+          "n": 280,
+          "carried": 3.5,
+          "frozen": 5,
+          "reset": 3.75
+        }
+      },
+      "u2": {
+        "n": 200,
+        "escalated": 50,
+        "tinyAcc": 0.5,
+        "bigAcc": 0.75,
+        "gateAcc": 0.625,
+        "randomAcc": 0.5,
+        "tinyOnSettled": 0.75,
+        "tinyOnEscalated": 0.25,
+        "opsGate": 100,
+        "opsBig": 800
+      },
+      "u3": {
+        "n": 60,
+        "coldReads": 1,
+        "coldRightGroup": 0.5,
+        "warmAnswers": 1,
+        "plannedAcc": 0.5,
+        "randomAcc": 0.25,
+        "meanSpent": 1000,
+        "readAllChars": 160000
+      },
+      "u4": {
+        "answersSame": 1,
+        "bigSame": 1,
+        "memorySame": true,
+        "tinySame": true,
+        "tamperRefused": true,
+        "runnerSame": 1
+      },
+      "u5": {
+        "calls": 0,
+        "actions": 12
+      },
+      "u6": {
+        "lossless": 1,
+        "ratioGrown": 8,
+        "ratioPlain": 4,
+        "bytesPerMessage": 2
+      },
+      "u7": {
+        "r1": 0.25,
+        "r5": 0.5,
+        "chance": 0.0078125,
+        "ownAcc": 0.5,
+        "viaRotationAcc": 0.5,
+        "unrotatedAcc": 0.125
+      }
+    },
+    "outOfLane": {
+      "topping": "cheese"
+    },
+    "escalate": "kar"
+  },
+  "health": {
+    "run": "node genome/health.mjs"
+  },
+  "tombstone": {
+    "apply": "node genome/tombstone.mjs apply",
+    "restore": "node genome/tombstone.mjs restore"
+  },
+  "provenance": {
+    "repo": "sjgant80-hub/the-weave",
+    "by": "Kar, for Simon Gant",
+    "born": "2026-12-17",
+    "grownFrom": "sjgant80-hub/house-standard"
+  }
+}

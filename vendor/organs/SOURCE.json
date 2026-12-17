@@ -1,0 +1,130 @@
+{
+ "note": "byte-for-byte copies of the five organs' gated kernels, pinned by SHA-256; test/organs.test.mjs holds every file to its pin",
+ "organs": {
+  "live-weights": {
+   "repo": "https://github.com/sjgant80-hub/live-weights",
+   "commit": "24f0e13ba9af154dc8fffc88e87823dd7e36e30f",
+   "live": "https://sjgant80-hub.github.io/live-weights/",
+   "files": {
+    "tape.mjs": {
+     "from": "src/tape.mjs",
+     "sha256": "a68b5d5504f94e952d01ecb9124e7bcbb618ef0a1f1c37aa3d4a8434e935cd7d",
+     "bytes": 10453
+    },
+    "nn.mjs": {
+     "from": "src/nn.mjs",
+     "sha256": "9d2def5121c2343f2b5497ed06a262cd7f13a23aa862661fcd534971f6445f4e",
+     "bytes": 3684
+    },
+    "ttt.mjs": {
+     "from": "src/ttt.mjs",
+     "sha256": "6da2e9f1acad0eb03f7309e85f6f14bef8381112d2af3ba8c5d231054b1735e0",
+     "bytes": 11789
+    },
+    "fused.mjs": {
+     "from": "src/fused.mjs",
+     "sha256": "05aa0109e27aebe2d9bffd1e915552adbd0f19bc471c7edc3833b27347797e45",
+     "bytes": 8525
+    },
+    "tasks.mjs": {
+     "from": "src/tasks.mjs",
+     "sha256": "8b2b721825ff6645f42504c2d822771e1c56a89e3a2089e0d2685317415eaa65",
+     "bytes": 4289
+    }
+   }
+  },
+  "femto-cube": {
+   "repo": "https://github.com/sjgant80-hub/femto-cube",
+   "commit": "32405be1263a5142d5a72ed05c674cafaf6c051e",
+   "live": "https://sjgant80-hub.github.io/femto-cube/",
+   "files": {
+    "featurize.mjs": {
+     "from": "src/featurize.mjs",
+     "sha256": "7820f6bcef69ef6d1c4776d9e914da60962bd2e03e4432f8a0442c2d7fae45ca",
+     "bytes": 19182
+    },
+    "femto.mjs": {
+     "from": "src/femto.mjs",
+     "sha256": "57a3659401c83a9c93089964f942a18e7f4030048f4e345412a01867e7396c27",
+     "bytes": 40783
+    },
+    "coordinator.mjs": {
+     "from": "src/coordinator.mjs",
+     "sha256": "6ee4fdf3a353405e791c9f5ee4a8c48a191d652f88859dd100799c6bbdfa2d85",
+     "bytes": 4335
+    }
+   }
+  },
+  "world-engine": {
+   "repo": "https://github.com/sjgant80-hub/world-engine",
+   "commit": "1bcd9ede3fd779bf68c4cbbd392b29200544e0e6",
+   "live": "https://sjgant80-hub.github.io/world-engine/",
+   "files": {
+    "kernel.mjs": {
+     "from": "src/kernel.mjs",
+     "sha256": "6efe352716e1e150d3f25d16f3beb3f6e5f482f941e49290a3a47adea76d2775",
+     "bytes": 15474
+    },
+    "nn.mjs": {
+     "from": "src/nn.mjs",
+     "sha256": "918c87c899932c5105f7553e99abb491f137416dc5fc537603b4fbf7565c041a",
+     "bytes": 9778
+    },
+    "world.mjs": {
+     "from": "src/world.mjs",
+     "sha256": "a0fb0fba370f1090f4ced78e9cb55b084b2a35c9417fe119f22220a9dc6a299b",
+     "bytes": 20876
+    },
+    "jepa.mjs": {
+     "from": "src/jepa.mjs",
+     "sha256": "997b278f6f51775b6928b8aafffd1d599a8c32d2cbbf7e05ac6211625723e385",
+     "bytes": 5933
+    },
+    "predictor.mjs": {
+     "from": "src/predictor.mjs",
+     "sha256": "2a2a80f0b60e3fe533ffa7fefa6ebb0716e5d94a496639f506f5766f8b7faf44",
+     "bytes": 29301
+    },
+    "planner.mjs": {
+     "from": "src/planner.mjs",
+     "sha256": "7ff37cff579f9f2c61d5c16ba23010986ebc3851441813c75d30b1aff7edb332",
+     "bytes": 11000
+    }
+   }
+  },
+  "platonic-stitch": {
+   "repo": "https://github.com/sjgant80-hub/platonic-stitch",
+   "commit": "f5ae94fa8a08780e7122c80cbf4ee55d2b28bdbd",
+   "live": "https://sjgant80-hub.github.io/platonic-stitch/",
+   "files": {
+    "kernel.mjs": {
+     "from": "src/kernel.mjs",
+     "sha256": "6efe352716e1e150d3f25d16f3beb3f6e5f482f941e49290a3a47adea76d2775",
+     "bytes": 15474
+    },
+    "world.mjs": {
+     "from": "src/world.mjs",
+     "sha256": "41b0739c5d8770fee2547ff87646dc7c54a925de88c539eaa7544481f5835751",
+     "bytes": 12256
+    },
+    "align.mjs": {
+     "from": "src/align.mjs",
+     "sha256": "72f1d0ef80396cc8ddc4795dbcf8ab1d009f486ad2e35cfe8c74e8aaa9e28a39",
+     "bytes": 10158
+    }
+   }
+  },
+  "emergent-language": {
+   "repo": "https://github.com/sjgant80-hub/emergent-language",
+   "commit": "914a34b966823cdca9e2547aff6d7540cbe0949d",
+   "live": "https://sjgant80-hub.github.io/emergent-language/",
+   "files": {
+    "tongue.mjs": {
+     "from": "page/tongue.mjs",
+     "sha256": "76ecb71e268c12f351d23f3f446ff87cb9f65f37bfe461c5e7dd9fe2eaaa1033",
+     "bytes": 9937
+    }
+   }
+  }
+ }
+}

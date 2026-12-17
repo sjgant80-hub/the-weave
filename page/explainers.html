@@ -1,0 +1,99 @@
+<details class="honest wide reveal" id="start" open><summary>Start here: how to use it, step by step</summary><div class="in">
+  <ol class="steps-list">
+    <li><b>Give it notes.</b> Paste text, or drop files. Put a heading line (<code>### Billing</code>) before each topic. A file with no heading becomes one topic named after the file. You need at least two topics.</li>
+    <li><b>Press Index.</b> It splits your text into notes and groups similar topics. Nothing is read yet.</li>
+    <li><b>Press Read all.</b> The memory reads every note and rewrites its own weights as it goes. The chart shows the memory against the same weights frozen.</li>
+    <li><b>Press Practise.</b> The mind reads its own notes in random orders and learns what reading does to itself. This is what lets it plan.</li>
+    <li><b>Ask.</b> Type a new note. <b>Ask</b> files it with the tiny node and escalates only if unsure. <b>Plan, then ask</b> starts from an empty memory, plans which notes to read, reads them, then answers.</li>
+    <li><b>Export the whole mind.</b> One file. Load it later, or run it offline with the runner: <code>node weave-runner.mjs weave-mind.json --ask "a note"</code>.</li>
+  </ol>
+  <p>The sample notes are public-domain books, so you can try it before you trust it with your own.</p>
+</div></details>
+
+<details class="honest wide reveal" id="organs"><summary>The five organs and how they are wired</summary><div class="in">
+  <p>Each organ is a live, sealed product with its own page. The weave imports its gated kernel byte for byte (pinned by SHA-256) and puts it on the path of a claim.</p>
+  <div class="tablewrap"><table class="t"><thead><tr><th>Organ</th><th>Its job in the mind</th><th>Wired to</th><th>Status</th></tr></thead><tbody>
+    <tr><td><a href="https://sjgant80-hub.github.io/live-weights/">live-weights</a></td><td>Memory: a layer that rewrites its own weights as it reads</td><td>every note the mind reads; the planner's view of familiarity</td><td><span class="tag pass">fused</span> U1, U1R, U3</td></tr>
+    <tr><td><a href="https://sjgant80-hub.github.io/femto-cube/">femto-cube</a></td><td>Router: a kilobyte node answers, a bigger one only when unsure</td><td>the entropy gate in front of the big node</td><td><span class="tag pass">fused</span> U2</td></tr>
+    <tr><td><a href="https://sjgant80-hub.github.io/world-engine/">world-engine</a></td><td>Planner: imagine futures in a world model, pick the best</td><td>the mind's own memory state as the world</td><td><span class="tag pass">fused</span> U3</td></tr>
+    <tr><td><a href="https://sjgant80-hub.github.io/emergent-language/">emergent-language</a></td><td>Tongue: a compact private code two nodes grow</td><td>every message between the two nodes</td><td><span class="tag pass">fused</span> U6</td></tr>
+    <tr><td><a href="https://sjgant80-hub.github.io/platonic-stitch/">platonic-stitch</a></td><td>Alignment: two encoders joined by one rotation</td><td>the second node's view of your notes</td><td><span class="tag pass">fused</span> U7</td></tr>
+  </tbody></table></div>
+  <p>Linked, not fused: live-weights' WebGPU kernel (the memory here reads on its gated CPU kernel), and femto-cube's loaded vertex 7 (a downloaded model; the big node here is built in the tab instead).</p>
+</div></details>
+
+<details class="honest wide reveal" id="how"><summary>How it works, traced from a real run</summary><div class="in">
+  <div id="traceBox">Sealing now.</div>
+  <p>Read the trace left to right. The state is the planner's own view: how ready the mind is for each group of topics, and how familiar its memory is. It imagines reading, picks the cheapest plan that gets ready for the question, and acts on the first step.</p>
+  <div class="diagram" aria-label="The flow of one question through the five organs"><svg viewBox="0 0 900 250" role="img" aria-label="Notes flow into the memory and the tiny node. A question goes to the tiny node; the gate sends unsure ones to the big node. The planner reads the memory state and chooses notes to read. The tongue carries messages to a second node joined by one rotation.">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#49e8c8"/></marker></defs>
+    <g font-family="monospace" font-size="12" fill="#d9e6f2" stroke="#49e8c8" stroke-width="1.2">
+      <rect x="10" y="20" width="110" height="46" rx="8" fill="#06121b"/><text x="26" y="48" stroke="none">your notes</text>
+      <rect x="170" y="20" width="130" height="46" rx="8" fill="#06121b"/><text x="184" y="40" stroke="none">MEMORY</text><text x="184" y="57" stroke="none" fill="#9fb0bf">live-weights</text>
+      <rect x="170" y="100" width="130" height="46" rx="8" fill="#06121b"/><text x="184" y="120" stroke="none">TINY node</text><text x="184" y="137" stroke="none" fill="#9fb0bf">femto-cube</text>
+      <rect x="350" y="100" width="130" height="46" rx="8" fill="#06121b"/><text x="364" y="120" stroke="none">GATE → BIG</text><text x="364" y="137" stroke="none" fill="#9fb0bf">entropy, if unsure</text>
+      <rect x="350" y="20" width="130" height="46" rx="8" fill="#06121b"/><text x="364" y="40" stroke="none">PLANNER</text><text x="364" y="57" stroke="none" fill="#9fb0bf">world-engine</text>
+      <rect x="560" y="60" width="130" height="46" rx="8" fill="#06121b"/><text x="574" y="80" stroke="none">TONGUE</text><text x="574" y="97" stroke="none" fill="#9fb0bf">emergent-language</text>
+      <rect x="750" y="60" width="130" height="46" rx="8" fill="#06121b"/><text x="764" y="80" stroke="none">2nd NODE</text><text x="764" y="97" stroke="none" fill="#9fb0bf">platonic-stitch</text>
+      <rect x="170" y="190" width="310" height="40" rx="8" fill="#06121b" stroke="#ffcf6a"/><text x="186" y="215" stroke="none">export: one file, one SHA-256, runs offline</text>
+    </g>
+    <g stroke="#49e8c8" stroke-width="1.5" fill="none" marker-end="url(#ar)"><path d="M120 43 H168"/><path d="M235 66 V98"/><path d="M300 123 H348"/><path d="M300 43 H348"/><path d="M480 43 L558 75"/><path d="M690 83 H748"/><path d="M415 100 V70"/><path d="M235 146 V188"/></g>
+  </svg></div>
+</div></details>
+
+<details class="honest wide reveal" id="blueprint"><summary>The blueprint: how it is built, organ by organ</summary><div class="in">
+  <ul class="plain">
+    <li><b>One page, one worker.</b> The page is a single file. The mind lives in a Web Worker built from the same kernels the page inlines, so what answers you is the code the seal froze.</li>
+    <li><b>Memory.</b> live-weights' layer: a small network that takes one gradient step on itself for every character. Its state is 4 arrays and the last few characters, the same size at any length. It is carried between notes, never reset.</li>
+    <li><b>Tiny node.</b> femto-cube's int8 softmax over hashed words: <span data-bind="tinyBytes">a few kilobytes</span>. It trains on each note as the mind reads it.</li>
+    <li><b>Gate and big node.</b> femto-cube's coordinator reads the tiny node's entropy against its own rolling baseline. Above it, the question goes to the big node: a hidden-layer femto of <span data-bind="bigBytes">about 130 kilobytes</span> plus the nearest read notes.</li>
+    <li><b>Planner.</b> world-engine's cross-entropy planner over a world model that the mind trains on itself while it practises. The planner never sees the answer; it sees readiness and familiarity.</li>
+    <li><b>Tongue and second node.</b> emergent-language's dot-cube code grown from the nodes' own traffic; platonic-stitch's whitening and one orthogonal rotation fitted on notes both nodes hold.</li>
+    <li><b>Bundle.</b> The notes, the carried memory, both nodes' weights, the planner's world model, the tongue's table and a SHA-256 over all of it. A changed byte is refused on load.</li>
+  </ul>
+  <p>Powered by the Konomi architecture, created by Thomas Frumkin.</p>
+  <p>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</p>
+</div></details>
+
+<details class="honest wide reveal" id="adoption"><summary>Adoption: what it does for your business, and how to roll it out</summary><div class="in">
+  <ul class="plain">
+    <li><b>Where it fits.</b> Any stream of notes that belong under a few topics: support tickets, case notes, field reports, meeting notes, internal wikis, incident logs. It files new ones, shows the notes behind each answer and learns your material as it reads.</li>
+    <li><b>Week one.</b> One team exports a folder of past notes, headed by topic. It runs in a browser tab. Nobody installs anything, nothing is uploaded, and the export is one file.</li>
+    <li><b>Week two.</b> Hand the exported mind to the people who file. The offline runner answers from a command line or a script, so it can sit behind a form or a job.</li>
+    <li><b>Week three.</b> Add a second node for a second team. It reads its own notes and joins by one rotation fitted on notes both teams hold. The two talk in the tongue; nothing is shared except those messages and the anchor notes.</li>
+    <li><b>Ownership.</b> The mind is a file you hold. Delete the file and the mind is gone. No account, no key, no service to cancel.</li>
+  </ul>
+</div></details>
+
+<details class="honest wide reveal" id="brochure"><summary>The brochure: for the people who decide</summary><div class="in">
+  <div class="tablewrap"><table class="t"><thead><tr><th>Role</th><th>What it gives them</th></tr></thead><tbody>
+    <tr><td>CEO</td><td>An AI that learns your material and never leaves your control. Every claim here is a sealed receipt you can re-run, not a promise.</td></tr>
+    <tr><td>CFO</td><td>The router keeps the big model for the <span data-bind="escShare">minority</span> of questions that need it. Use the calculator below with your own numbers.</td></tr>
+    <tr><td>COO</td><td>Filing and triage that learns each team's notes in an afternoon. A plan reads <span data-bind="readShare">a small part</span> of the notes to answer, not all of them.</td></tr>
+    <tr><td>CTO / CISO</td><td>No server, no key, no upload. The page makes <span data-bind="netCalls">no</span> network calls once loaded; the counter on the page shows it live. One file in, one file out, hashed.</td></tr>
+    <tr><td>Teams</td><td>Ask in plain words, see which notes the answer rests on, and see why it was routed the way it was.</td></tr>
+  </tbody></table></div>
+  <div class="glass" style="text-align:left"><h3>Your cost, from your numbers</h3>
+    <p class="hint">Enter what you pay today. The saving is computed from the measured share of questions the router sends to the big model.</p>
+    <div class="row"><label for="cMonthly">Questions a month<input id="cMonthly" type="number" value="20000" min="0"></label><label for="cPrice">Cost of one big-model answer<input id="cPrice" type="number" value="0.02" step="0.001" min="0"></label></div>
+    <p class="out" id="cOut" aria-live="polite">Enter your numbers.</p></div>
+  <ul class="plain">
+    <li><b>Security and data.</b> Your notes never leave the tab. The bundle is a local file. The counter on this page shows every network call since load; it reads zero.</li>
+    <li><b>Compliance.</b> Nothing to transfer, so nothing to process on your behalf: no processor agreement, no residency question. The bundle carries a SHA-256, so a changed copy is refused.</li>
+    <li><b>Deployment.</b> Host the single file anywhere, or open it from disk. The offline runner needs Node 18 or later and no packages.</li>
+    <li><b>Support and ownership.</b> MIT licence. Supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>. The source is public; every kernel is mutation-gated.</li>
+    <li><b>Risks, answered straight.</b> A small mind makes small-mind mistakes: on the sealed run the gate hands the unsure ones up and the big node still misses some. The limits section lists every red this build kept.</li>
+    <li><b>The case for the board.</b> Learning your material, answering cheaply, planning before acting and talking to other agents, all on hardware you already own, with a receipt for each claim.</li>
+  </ul>
+</div></details>
+
+<details class="honest wide reveal" id="limits"><summary>Limits, and the reds this build kept</summary><div class="in">
+  <div id="limitBox"></div>
+  <ul class="plain">
+    <li><b>The text model is small.</b> The memory reads characters with a layer of 64 by 128 fast weights. It remembers style and recent words; it does not write or reason.</li>
+    <li><b>The planner plans reading.</b> Its actions are "read the next notes of group g" and "answer". Up to five groups of topics.</li>
+    <li><b>The tongue carries up to 24 topics.</b> More than that needs a second tongue.</li>
+    <li><b>Linked, not fused.</b> live-weights' WebGPU kernel and femto-cube's loaded vertex 7 are not on this page's path. Bring-your-own-key and WebLLM are not in this version.</li>
+    <li><b>One sealed run.</b> It was made on public-domain books. Your notes will differ; run your own and read the numbers on the page.</li>
+  </ul>
+</div></details>

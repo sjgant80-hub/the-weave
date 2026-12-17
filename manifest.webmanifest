@@ -1,0 +1,11 @@
+{
+ "name": "The Weave",
+ "short_name": "The Weave",
+ "description": "One sovereign mind in your browser: it remembers what it reads, answers cheap, plans before it acts.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#02070c",
+ "theme_color": "#02070c",
+ "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

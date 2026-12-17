@@ -1,0 +1,227 @@
+// app.js — the page. The kernels above it are this build's gated code, inlined byte for byte; the house kit draws. The mind itself runs in a
+// worker built from the same kernels (SOURCES), so what answers you is the code the seal froze. Every sealed number below is worked out here
+// from data/run.json by src/claims.mjs. With no run, it says "sealing now".
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEALING = '<span class="tag gd">sealing now</span>';
+const S = { run: DATA.run ? { ...DATA.run, u5: DATA.u5 || null } : null, verdicts: [], crystal: null, info: null, traces: [], curve: [], connected: false, net: 0, armed: false };
+const fmt = (n) => Number(n).toLocaleString('en-GB');
+const pct = (x) => `${(100 * x).toFixed(0)}%`;
+
+// ---- the sealed numbers --------------------------------------------------------------------------------------------------------------
+function render() {
+  S.verdicts = CLAIMS.verdicts(S.run);
+  const rc = CLAIMS.receipts(S.run);
+  $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>`).join('') : `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">The sealed run. ${SEALING}</div></div>`;
+  $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.bar)}</span></div><div class="rs">${v.pass === null ? SEALING : `<span class="tag ${v.pass ? 'pass' : 'red'}">${v.pass ? 'pass' : 'red, kept'}</span> ${esc(v.result)}`}</div></div>`).join('');
+  const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
+  $('facet').innerHTML = S.run ? `${n(true)} claims passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+  if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
+}
+const bind = (k, v) => { for (const e of document.querySelectorAll(`[data-bind="${k}"]`)) e.innerHTML = v; };
+function extras() {
+  const r = S.run, u2 = r && r.u2, u3 = r && r.u3;
+  bind('tinyBytes', u2 ? `${fmt(u2.tinyBytes)} bytes` : 'a few kilobytes'); bind('bigBytes', u2 ? `${fmt(u2.bigBytes)} bytes` : 'about 130 kilobytes');
+  bind('escShare', u2 ? pct(u2.escalated / u2.n) : 'minority'); bind('readShare', u3 ? `${(100 * u3.meanSpent / u3.readAllChars).toFixed(1)}%` : 'a small part');
+  bind('netCalls', S.run && S.run.u5 ? String(S.run.u5.calls) : 'no');
+  const names = (r && r.corpus && r.corpus.topics) || [];
+  $('traceBox').innerHTML = u3 ? `<div class="tablewrap"><table class="t"><thead><tr><th>question</th><th>its group</th><th>plan from an empty memory</th><th>after its group is read</th><th>characters read</th><th>filed right</th></tr></thead><tbody>${u3.per.slice(0, 6).map((x) => `<tr><td>#${x.i + 1}</td><td>${x.group}</td><td>${x.coldFirst === 5 ? 'ANSWER' : 'READ ' + x.coldFirst} → ${x.coldPlan.map((a) => (a === 5 ? 'ANSWER' : 'READ ' + a)).join(', ')}</td><td>${x.warmFirst === 5 ? 'ANSWER at once' : 'READ ' + x.warmFirst}</td><td>${fmt(x.spent)}</td><td>${x.planned ? 'yes' : 'no'}</td></tr>`).join('')}</tbody></table></div><p>${names.length} topics in the sealed corpus; the planner read ${(100 * u3.meanSpent / u3.readAllChars).toFixed(1)}% of the notes on average and filed ${pct(u3.plannedAcc)} right, against ${pct(u3.randomAcc)} for reading at random.</p>` : 'Sealing now.';
+  const reds = S.verdicts.filter((v) => v.pass === false);
+  $('limitBox').innerHTML = !S.run ? SEALING : reds.length ? `<p><b>${reds.length} claim${reds.length > 1 ? 's' : ''} failed in the sealed run and ${reds.length > 1 ? 'are' : 'is'} kept in red:</b></p><ul class="plain">${reds.map((v) => `<li><b>${v.id} ${esc(v.name)}.</b> ${esc(v.result)}</li>`).join('')}</ul>` : '<p>Every claim passed in the sealed run. The limits below still stand.</p>';
+  const calc = () => {
+    const m = +$('cMonthly').value || 0, p = +$('cPrice').value || 0, share = u2 ? u2.escalated / u2.n : 1, now = m * p, then = m * p * share;
+    $('cOut').innerHTML = u2 ? `Today: <b>${fmt(Math.round(now))}</b> a month. With the gate, only <b>${pct(share)}</b> of questions reach the big model: <b>${fmt(Math.round(then))}</b>. Saving: <b>${fmt(Math.round(now - then))}</b> a month.` : 'Sealing now.';
+  };
+  calc(); $('cMonthly').addEventListener('input', calc); $('cPrice').addEventListener('input', calc);
+}
+function rejudge() {
+  const again = CLAIMS.verdicts(S.run);
+  $('rejudgeOut').innerHTML = S.run ? `<span class="pass">Judged again here.</span> ${again.map((v) => `${v.id} ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL' : 'pending'}`).join(', ')}` : 'There is no recorded run yet, so there is nothing to judge.';
+}
+
+// ---- the sovereign audit: every door to the network is counted from the moment the page is ready ----------------------------------------
+function armAudit() {
+  S.armed = true; S.net = 0;
+  const hit = (what) => { S.net++; $('net').textContent = `network calls since load: ${S.net}`; $('net').className = 'badge red'; S.log = (S.log || []).concat(what); };
+  const w = window;
+  if (w.fetch) { const f = w.fetch.bind(w); w.fetch = (...a) => { hit('fetch ' + String(a[0] && a[0].url || a[0]).slice(0, 80)); return f(...a); }; }
+  if (w.XMLHttpRequest) { const o = w.XMLHttpRequest.prototype.open; w.XMLHttpRequest.prototype.open = function (...a) { hit('xhr ' + String(a[1]).slice(0, 80)); return o.apply(this, a); }; }
+  if (w.WebSocket) { const W = w.WebSocket; w.WebSocket = function (...a) { hit('websocket'); return new W(...a); }; w.WebSocket.prototype = W.prototype; }
+  if (w.EventSource) { const E = w.EventSource; w.EventSource = function (...a) { hit('eventsource'); return new E(...a); }; }
+  if (w.navigator && w.navigator.sendBeacon) { const b = w.navigator.sendBeacon.bind(w.navigator); w.navigator.sendBeacon = (...a) => { hit('beacon'); return b(...a); }; }
+  if (typeof PerformanceObserver === 'function') { try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!/^blob:|^data:/.test(e.name)) hit('resource ' + e.name.slice(0, 80)); }).observe({ type: 'resource', buffered: false }); } catch { /* not supported */ } }
+}
+
+// ---- the mind's worker -------------------------------------------------------------------------------------------------------------
+let worker = null, rid = 0;
+const pending = new Map();
+function startWorker() {
+  if (typeof Worker !== 'function' || typeof Blob !== 'function') return false;
+  const src = SOURCES + '\n' + WORKER_CODE;
+  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.progress) return onProgress(m.progress);
+    if (m.net !== undefined) { S.net += 1; $('net').textContent = `network calls since load: ${S.net}`; $('net').className = 'badge red'; return; }
+    const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+    m.ok ? p.res(m.result) : p.rej(new Error(m.error));
+  };
+  return true;
+}
+const call = (cmd, args) => new Promise((res, rej) => { const id = ++rid; pending.set(id, { res, rej }); worker.postMessage({ id, cmd, args }); });
+
+// ---- the glass ------------------------------------------------------------------------------------------------------------------------
+const say = (t) => { $('status').textContent = t; };
+const bar = (x) => { $('prog').style.width = `${Math.max(0, Math.min(100, 100 * x))}%`; };
+function drawMem() {
+  const c = $('memChart'); if (!c || !c.getContext) return;
+  const g = c.getContext('2d'); if (!g) return;
+  const W = c.width, H = c.height, pts = S.curve;
+  g.clearRect(0, 0, W, H);
+  if (!pts.length) { g.fillStyle = '#6b7a88'; g.font = '13px monospace'; g.fillText('Read your notes to see the memory work.', 14, H / 2); return; }
+  const all = pts.flatMap((p) => [p.carried, p.frozen]).filter((x) => x != null), lo = Math.min(...all) - 0.1, hi = Math.max(...all) + 0.1;
+  const X = (i) => 20 + (W - 36) * (pts.length === 1 ? 0.5 : i / (pts.length - 1)), Y = (v) => H - 18 - (H - 34) * (v - lo) / (hi - lo);
+  for (const [k, col, dash] of [['frozen', '#6b7a88', [5, 4]], ['carried', '#49e8c8', []]]) {
+    g.beginPath(); g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 2;
+    pts.forEach((p, i) => { if (p[k] == null) return; i === 0 ? g.moveTo(X(i), Y(p[k])) : g.lineTo(X(i), Y(p[k])); }); g.stroke();
+  }
+  g.setLineDash([]); g.fillStyle = '#9fb0bf'; g.font = '11px monospace'; g.fillText(`${hi.toFixed(2)}`, 2, 12); g.fillText(`${lo.toFixed(2)}`, 2, H - 4);
+}
+function onProgress(p) {
+  if (p.kind === 'read') { S.curve.push({ carried: p.carried, frozen: p.frozen }); drawMem(); bar(p.turn / p.of); say(`Reading turn ${p.turn} of ${p.of}: ${fmt(p.chars)} characters in memory.`); }
+  if (p.kind === 'practise') { bar(p.episode / p.of); say(`Practising: episode ${p.episode} of ${p.of}. The mind reads its own notes in random orders and watches what its memory does.`); }
+  if (p.kind === 'plan') { drawPlan(p.z, p.rel, p.step, p.plan); }
+}
+const groupName = (g) => (S.info ? S.info.topics.filter((_, t) => S.info.groups[t] === g).map((t) => t.name.replace(/\s*\(.*$/, '')).join(' + ') : `group ${g}`);
+function drawPlan(z, rel, step, plan) {
+  const G = 5, n = S.info ? S.info.nGroups : G;
+  let h = '';
+  for (let g = 0; g < n; g++) h += `<div class="pr"><span class="gn" title="${esc(groupName(g))}">${esc(groupName(g)).slice(0, 26)}</span><span class="b"><i class="rd" style="width:${Math.round(100 * z[g])}%"></i><i class="fm" style="width:${Math.round(50 * (z[G + g] + 1))}%"></i></span><span class="rv">${Math.round(100 * rel[g])}%</span></div>`;
+  h += `<div class="pl">now: <b>${esc(step)}</b> · imagined plan: ${plan.map((a) => (a >= 5 ? 'ANSWER' : 'READ ' + a)).join(' → ')}</div><div class="lg"><i class="rd"></i> ready <i class="fm"></i> memory familiar · % = how much the question is about this group</div>`;
+  $('planBars').innerHTML = h;
+}
+function renderAnswer(o, extra) {
+  const lean = o.notes.map((n) => `<li><b>${esc(n.topic.replace(/\s*\(.*$/, ''))}</b> ${esc(n.text)}…</li>`).join('');
+  $('answer').innerHTML = `<div class="big">${esc(o.topic.replace(/\s*\(.*$/, ''))}</div><div class="mini">${pct(o.p)} sure · ${o.escalated ? 'the tiny node was unsure, so the big node answered' : 'the tiny node answered alone'}${extra || ''}</div><ul class="notes">${lean}</ul>`;
+  const t = o.tiny, b = o.big;
+  $('route').innerHTML = `<div class="rt"><span class="nd">tiny</span> <b>${esc(t.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(t.p)} · entropy ${t.h.toFixed(2)} vs gate ${o.thr.toFixed(2)} → ${o.escalated ? '<span class="tag red">escalate</span>' : '<span class="tag pass">settled</span>'}</div>${b ? `<div class="rt"><span class="nd big">big</span> <b>${esc(b.topic.replace(/\s*\(.*$/, ''))}</b> ${pct(b.p)}</div>` : ''}`;
+  $('meters').innerHTML = `asked <b>${o.asked}</b> · escalated <b>${o.escalatedCount}</b> (${o.asked ? pct(o.escalatedCount / o.asked) : '0%'})<br>tiny node: ${fmt(o.ops.tiny)} multiply-adds · big node: ${fmt(o.ops.big)}<br>gate: baseline ${o.coord.mean.toFixed(2)} ± ${o.coord.sd.toFixed(2)}`;
+}
+async function guarded(label, fn) {
+  try { return await fn(); } catch (e) { say(`${label}: ${e.message}`); return null; } finally { bar(0); }
+}
+function enable(ids, on) { for (const id of ids) $(id).disabled = !on; }
+async function doIndex() {
+  const text = $('notes').value;
+  if (!text.trim()) { say('Paste some notes first, or press “Use the sample notes”.'); return; }
+  S.curve = []; drawMem(); S.connected = false; $('bPeer').textContent = 'Connect a second node';
+  const r = await guarded('Index', () => call('init', { model: DATA.model, text }));
+  if (!r) return;
+  if (r.error) { say(r.error); return; }
+  S.info = r;
+  say(`Indexed ${fmt(r.items)} notes in ${r.topics.length} topics (${r.topics.map((t) => `${t.name.replace(/\s*\(.*$/, '')} ${t.count}`).join(' · ')}). Now press Read all.`);
+  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bPlan', 'bPeer', 'bExport'], false);
+}
+async function doRead() {
+  enable(['bRead', 'bIndex'], false);
+  const r = await guarded('Read', () => call('read'));
+  enable(['bIndex'], true);
+  if (!r) { enable(['bRead'], true); return; }
+  S.info = r;
+  say(`Read ${fmt(r.read)} notes (${fmt(r.chars)} characters). The memory carries what it read; the tiny node is trained. Ask something, or press Practise so the planner can plan.`);
+  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bExport', 'bPeer', 'bCold'], true);
+}
+async function doPractise() {
+  enable(['bPractise'], false);
+  const r = await guarded('Practise', () => call('practise', { episodes: 40 }));
+  enable(['bPractise'], true);
+  if (!r) return;
+  S.info = r;
+  say(`Practised: ${r.logs} real transitions logged, the world model fits them to ${r.loss.toExponential(1)} error. Now “Plan, then ask” plans what to read first.`);
+  enable(['bPlan', 'bCold'], true);
+}
+async function doAsk() {
+  const text = $('q').value.trim(); if (!text) { say('Type a note to file.'); return; }
+  const o = await guarded('Ask', () => call('ask', { text }));
+  if (!o) return;
+  if (o.error) { say(o.error); return; }
+  renderAnswer(o);
+}
+async function doPlan() {
+  const text = $('q').value.trim(); if (!text) { say('Type a note to file.'); return; }
+  enable(['bPlan', 'bAsk'], false); say('Planning: the planner looks at the memory, imagines the notes to read, reads them, and looks again.');
+  const r = await guarded('Plan', () => call('respond', { text }));
+  enable(['bPlan', 'bAsk'], true); if (r && S.info) enable(['bExport', 'bPeer'], true);
+  if (!r) return;
+  S.traces.push(r.trace);
+  const steps = r.trace.map((t) => t.action).join(' → ');
+  if (r.answer) renderAnswer(r.answer, ` · plan: ${esc(steps)} · ${fmt(r.spent)} characters read in all`);
+  else $('answer').innerHTML = `<div class="big">no answer yet</div><div class="mini">The plan was ${esc(steps)}, but nothing had been read to answer from.</div>`;
+  say(`Planned and answered: ${steps}.`);
+}
+async function doCold() {
+  const r = await guarded('Forget', () => call('cold'));
+  if (!r) return;
+  S.info = r; S.curve = []; drawMem(); S.connected = false; $('bPeer').textContent = 'Connect a second node';
+  say('The mind has forgotten everything it read (the planner keeps what it learned from practising). Press “Plan, then ask” and watch it decide what to read first.');
+  enable(['bAsk', 'bPeer', 'bExport'], false); enable(['bRead'], true);
+}
+async function doPeer() {
+  if (!S.connected) {
+    $('bPeer').disabled = true; say('Growing a second node on its own view of the notes and joining it to the first with one rotation…');
+    const r = await guarded('Second node', () => call('peer'));
+    $('bPeer').disabled = false;
+    if (!r) return;
+    if (r.error) { say(r.error); return; }
+    S.connected = true; $('bPeer').textContent = 'Ask the second node';
+    say(`Second node connected: ${r.anchors} shared notes, one rotation in ${r.k} dimensions, a tongue of ${r.cells} signs with ${r.nests} nested cells. Ask it something.`);
+    return;
+  }
+  const text = $('q').value.trim(); if (!text) { say('Type a note to file.'); return; }
+  const r = await guarded('Second node', () => call('peerAsk', { text }));
+  if (!r) return;
+  if (r.error) { say(r.error); return; }
+  $('answer').innerHTML = `<div class="big">${esc(r.topic.replace(/\s*\(.*$/, ''))}</div><div class="mini">the second node answered, from your note's vector turned by one rotation into its own space (similarity ${r.sim.toFixed(2)}); this mind alone says ${esc((r.mine || '?').replace(/\s*\(.*$/, ''))}</div>`;
+  $('route').innerHTML = `<div class="rt"><span class="nd">tongue →</span> ${r.up.bytes} bytes <code>${esc(r.up.hex)}</code> read as ${esc(r.up.read)}</div><div class="rt"><span class="nd big">← tongue</span> ${r.down.bytes} bytes <code>${esc(r.down.hex)}</code> read as ${esc(r.down.read)}</div><div class="rt">the same ask in words: ${r.english} bytes · in the tongue: ${r.up.bytes}</div>`;
+}
+
+// ---- export, load, the offline runner ------------------------------------------------------------------------------------------------
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+async function doExport() {
+  const text = await guarded('Export', () => call('export'));
+  if (!text) return;
+  download('weave-mind.json', text, 'application/json');
+  say(`Exported the whole mind: ${fmt(text.length)} bytes. Your notes, the memory's carried weights, the tiny and big nodes, the world model and the tongue, with a SHA-256 over all of it. Run it offline with the runner.`);
+}
+async function doLoad(file) {
+  const text = await file.text();
+  const r = await guarded('Load', () => call('load', { text }));
+  if (!r) return;
+  if (r.error) { say(r.error); return; }
+  S.info = r; S.connected = false; $('bPeer').textContent = 'Connect a second node';
+  say(`Loaded ${file.name}: ${r.items} notes, ${r.read} read, ${fmt(r.chars)} characters carried in memory${r.hasWorld ? ', a trained planner' : ''}. It continues exactly where it stopped.`);
+  enable(['bRead', 'bAsk', 'bExport', 'bPeer'], true); enable(['bPractise', 'bCold'], true); enable(['bPlan'], r.hasWorld);
+}
+function runnerText() { return RUNNER_HEAD + '\n' + SOURCES + '\n\n' + RUNNER_TAIL; }
+
+// ---- start ---------------------------------------------------------------------------------------------------------------------------
+const ready = (async () => {
+  render(); drawMem(); extras();
+  if (S.run && $('crystal')) S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.9 });
+  if (S.crystal) { render(); S.crystal.onHover((i) => { const v = S.verdicts[i]; if (v) $('facet').innerHTML = `<b>${v.id} ${esc(v.name)}</b> · ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL, kept' : 'sealing'} · ${esc(v.result)}`; }); }
+  $('rejudge').addEventListener('click', rejudge);
+  if (startWorker()) {
+    $('bIndex').addEventListener('click', doIndex); $('bRead').addEventListener('click', doRead); $('bPractise').addEventListener('click', doPractise);
+    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bExport').addEventListener('click', doExport);
+    $('useSample').addEventListener('click', () => { $('notes').value = DATA.sample; say('The sample notes are in. Press Index.'); });
+    $('noteFile').addEventListener('change', async (e) => { const parts = []; for (const f of e.target.files) parts.push(`### FILE ${f.name.replace(/\.[^.]+$/, '')}\n\n${await f.text()}`); $('notes').value = parts.join('\n\n'); say(`${e.target.files.length} file(s) loaded, one topic each. Press Index.`); });
+    $('loadMind').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) doLoad(f); });
+    $('bRunner').addEventListener('click', () => { download('weave-runner.mjs', runnerText(), 'text/javascript'); say('Saved the offline runner: node weave-runner.mjs weave-mind.json --ask "a note to file". No packages, no network.'); });
+    $('notes').addEventListener('dragover', (e) => e.preventDefault());
+    $('notes').addEventListener('drop', async (e) => { e.preventDefault(); const parts = []; for (const f of e.dataTransfer.files) parts.push(`### FILE ${f.name.replace(/\.[^.]+$/, '')}\n\n${await f.text()}`); if (parts.length) $('notes').value = parts.join('\n\n'); });
+  } else { say('This browser cannot run the mind: it needs Web Workers.'); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { try { await navigator.serviceWorker.register('sw.js'); } catch { /* offline use is optional */ } }
+  HOUSE.reveal(document); HOUSE.light(document);
+  armAudit();
+})();
+window.__build = { ready, S, render, rejudge, call, runnerText, doIndex, doRead, doPractise, doAsk, doPlan, doPeer, doExport };

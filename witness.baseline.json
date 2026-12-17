@@ -1,0 +1,205 @@
+[
+ {
+  "source": "codec.mjs",
+  "line": 9,
+  "mutation": "< → <=",
+  "snippet": "for (let i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, ",
+  "reason": "the extra pass starts at i = u.length (or at a whole multiple of the chunk size), where subarray is empty and fromCharCode.apply of nothing is the empty string: the output is identical."
+ },
+ {
+  "source": "codec.mjs",
+  "line": 19,
+  "mutation": "< → <=",
+  "snippet": "for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);",
+  "reason": "the extra pass writes u[s.length], past the end of a Uint8Array of that length: a typed-array write out of range does nothing."
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 38,
+  "mutation": "> → >=",
+  "snippet": "for (let k = 0; k < K; k++) { let s = st.b[k]; for (const i of idx) s += st.W[k * D + i]; ",
+  "reason": "an equal value replaces the maximum with itself"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 45,
+  "mutation": "> → >=",
+  "snippet": "if (st.W[q] > CLIP) st.W[q] = CLIP; else if (st.W[q] < -CLIP) st.W[q] = -CLIP;",
+  "reason": "a weight exactly at the clip bound is assigned the clip bound: the same value"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 75,
+  "mutation": "> → >=",
+  "snippet": "const r = lcg(seed), u = () => r() * 2 - 1, clip = (v, c) => (v > c ? c : v < -c ? -c : v)",
+  "reason": "a value exactly at the clip bound is returned as the bound: the same value"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 86,
+  "mutation": "> → >=",
+  "snippet": "for (let j = 0; j < H; j++) h[j] = a[j] > 0 ? a[j] : 0;",
+  "reason": "at a[j] = 0 the ReLU is 0 either way"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 88,
+  "mutation": "> → >=",
+  "snippet": "for (let k = 0; k < K; k++) { let s = b2[k]; const o = k * H; for (let j = 0; j < H; j++) ",
+  "reason": "an equal value replaces the maximum with itself"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 38,
+  "mutation": "< → <=",
+  "snippet": "for (let k = 0; k < K; k++) { let s = st.b[k]; for (const i of idx) s += st.W[k * D + i]; ",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 40,
+  "mutation": "< → <=",
+  "snippet": "for (let k = 0; k < K; k++) {",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 45,
+  "mutation": "< → <=",
+  "snippet": "if (st.W[q] > CLIP) st.W[q] = CLIP; else if (st.W[q] < -CLIP) st.W[q] = -CLIP;",
+  "reason": "a weight exactly at minus the clip bound is assigned minus the clip bound: the same value"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 75,
+  "mutation": "< → <=",
+  "snippet": "const r = lcg(seed), u = () => r() * 2 - 1, clip = (v, c) => (v > c ? c : v < -c ? -c : v)",
+  "reason": "a value exactly at minus the bound is returned as minus the bound: the same value"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 84,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < H; j++) a[j] = b1[j];",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 85,
+  "mutation": "< → <=",
+  "snippet": "for (const i of idx) { const o = i * H; for (let j = 0; j < H; j++) a[j] += W1[o + j]; }",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 86,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < H; j++) h[j] = a[j] > 0 ? a[j] : 0;",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 88,
+  "mutation": "< → <=",
+  "snippet": "for (let k = 0; k < K; k++) { let s = b2[k]; const o = k * H; for (let j = 0; j < H; j++) ",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 99,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < H; j++) {",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "tiny.mjs",
+  "line": 74,
+  "mutation": "|| → &&",
+  "snippet": "if (!Array.isArray(rows) || !rows.length || !Number.isInteger(K) || K < 2) return null;",
+  "reason": "the same refusal is made downstream: quantizeHidden checks the shape (K an integer of at least 2) and returns null, so a K that slips past this guard still ends as null"
+ },
+ {
+  "source": "memory.mjs",
+  "line": 17,
+  "mutation": "> → >=",
+  "snippet": "let mx = -Infinity; for (const x of lg) if (x > mx) mx = x;",
+  "reason": "an equal value replaces the maximum with itself."
+ },
+ {
+  "source": "memory.mjs",
+  "line": 30,
+  "mutation": "> → >=",
+  "snippet": "let b = 0; for (let j = 1; j < lg.length; j++) if (lg[j] > lg[b]) b = j;",
+  "reason": "differs only when two logits are bit-for-bit identical (the later wins instead of the earlier); a trained model's logits never tie exactly."
+ },
+ {
+  "source": "memory.mjs",
+  "line": 30,
+  "mutation": "< → <=",
+  "snippet": "let b = 0; for (let j = 1; j < lg.length; j++) if (lg[j] > lg[b]) b = j;",
+  "reason": "the extra pass reads lg[V], which is undefined, and undefined > x is false: nothing happens."
+ },
+ {
+  "source": "memory.mjs",
+  "line": 67,
+  "mutation": "&& → ||",
+  "snippet": "return a && b ? (b.bits - a.bits) / b.bits : 0;",
+  "reason": "a and b are the carried and the fresh probe of the same text over the same memory: both are null for exactly the same inputs (a text too short to read), so && and || take the same branch."
+ },
+ {
+  "source": "plan.mjs",
+  "line": 59,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < K; j++) Y[b * K + j] = e.z1[j] - e.z[j];",
+  "reason": "the extra pass writes Y[b*K + K], which is the first number of the next row: it is overwritten when that row is filled (for the last row it is past the end of the array)"
+ },
+ {
+  "source": "mind.mjs",
+  "line": 38,
+  "mutation": "> → >=",
+  "snippet": "const nearest = (v, anchors) => { let b = 0; anchors.forEach((a, g) => { if (a && cosine(v",
+  "reason": "differs only when the two compared values are bit-for-bit identical (a tie): the later wins instead of the earlier, which no real input produces"
+ },
+ {
+  "source": "mind.mjs",
+  "line": 34,
+  "mutation": "< → <=",
+  "snippet": "if (m < bd) { bd = m; best = t; }",
+  "reason": "differs only when the two compared values are bit-for-bit identical (a tie): the later wins instead of the earlier, which no real input produces"
+ },
+ {
+  "source": "mind.mjs",
+  "line": 40,
+  "mutation": "< → <=",
+  "snippet": "for (let iter = 0; iter < 8; iter++) {",
+  "reason": "the ninth round of k-means runs only if the eighth had not converged; on every corpus tried (the pinned ones in test/mind.test.mjs and the sealed corpus) it converges in three rounds or fewer, so the bound is a cap, not a contract"
+ },
+ {
+  "source": "peer.mjs",
+  "line": 64,
+  "mutation": "> → >=",
+  "snippet": "cents.forEach((c, t) => { if (!c) return; const s = cosine(v, c); if (s > bs) { bs = s; b ",
+  "reason": "differs only when the two compared values are bit-for-bit identical (a tie): the later wins instead of the earlier, which no real input produces"
+ },
+ {
+  "source": "peer.mjs",
+  "line": 24,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < H; j++) a[j] = model.b1[j];",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "peer.mjs",
+  "line": 25,
+  "mutation": "< → <=",
+  "snippet": "for (const i of idx) if (i >= 0 && i < model.D) for (let j = 0; j < H; j++) a[j] += model.",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ },
+ {
+  "source": "peer.mjs",
+  "line": 26,
+  "mutation": "< → <=",
+  "snippet": "for (let j = 0; j < H; j++) a[j] = Math.max(0, a[j] * model.s1);",
+  "reason": "the extra pass touches index K (or H), one past the end of Float64Arrays of that length: a read there is undefined, a write there does nothing, and the NaN it computes goes nowhere; every value that is kept is unchanged"
+ }
+]
