@@ -10,3 +10,4 @@ dist/u4-bundle.json
 .gates.log
 .diag.log
 .walk.log
+.tinygate.out

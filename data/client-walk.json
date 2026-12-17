@@ -1,0 +1,111 @@
+{
+ "v": "the-weave-client-walk/1",
+ "at": "2026-12-17T21:23:10.697Z",
+ "page": "https://sjgant80-hub.github.io/the-weave/",
+ "words": 2971,
+ "reader": "a language model running on this machine",
+ "personas": [
+  {
+   "role": "CEO",
+   "what_it_is": "A self-contained AI system that learns from notes without sending data to the cloud, using a small memory and a planner to decide what to read and answer questions.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How does the system handle very large datasets or extremely complex topics?",
+    "What kind of performance degradation can be expected over time as the system learns more notes?"
+   ],
+   "confusing": [
+    "The explanation of the 'live-weights' and how it compares to the 'frozen' and 'reset' states is not clear.",
+    "The 'gate' and 'big node' seem to have a complex relationship, but the exact mechanism is not fully explained."
+   ],
+   "unsupported_claims": [
+    "The claim about the 'live-weights' memory reading characters with a layer of 64 by 128 fast weights is not supported by any evidence or numbers."
+   ]
+  },
+  {
+   "role": "CFO",
+   "what_it_is": "A self-contained AI system that learns from notes, answers questions cheaply, and operates without uploading data to a server.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How the system handles sensitive or confidential data, especially during the rotation process between nodes."
+   ],
+   "confusing": [
+    "The exact process of how the planner decides which notes to read and the criteria for escalating to the big node."
+   ],
+   "unsupported_claims": [
+    "The claim that the system never leaves your control, as it does make network calls, though they are minimal."
+   ]
+  },
+  {
+   "role": "COO",
+   "what_it_is": "A self-contained AI system that learns from notes and answers questions based on those notes, without needing an internet connection or external storage.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How the system handles very large datasets or documents that exceed the memory's capacity."
+   ],
+   "confusing": [
+    "The exact process of how the planner decides which notes to read and the criteria for escalating to the big node."
+   ],
+   "unsupported_claims": [
+    "No specific evidence or numbers are provided for claims about the system's performance or security, such as the exact savings in cost or the exact reduction in network calls."
+   ]
+  },
+  {
+   "role": "CTO / CISO",
+   "what_it_is": "A self-contained AI system that learns from notes without sending data anywhere, using a small memory and a planner to decide what to read and answer questions.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How the system handles large volumes of notes and complex topics not covered in the sample notes."
+   ],
+   "confusing": [
+    "The exact process of how the planner decides which notes to read and the role of the big node and gate in this decision."
+   ],
+   "unsupported_claims": [
+    "No specific evidence or numbers are provided to support claims about the system's performance and limitations, such as the exact savings in cost or the specific accuracy of the big node compared to the small node."
+   ]
+  },
+  {
+   "role": "Support lead",
+   "what_it_is": "A self-contained AI system that learns from notes and answers questions based on those notes without needing an internet connection or external storage.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How to handle sensitive or confidential information within the notes."
+   ],
+   "confusing": [
+    "The exact process of how the planner decides which notes to read and the criteria for escalating to the big node."
+   ],
+   "unsupported_claims": [
+    "No specific evidence or numbers are provided for the claims about the system's performance and security, such as the exact savings in cost or the exact number of network calls made."
+   ]
+  },
+  {
+   "role": "Skeptic",
+   "what_it_is": "A web-based AI tool that learns from your notes, answers questions cheaply, and keeps everything local.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The exact process of how the planner learns and makes plans",
+    "The details of the 'tongue' and 'platonic-stitch' organs"
+   ],
+   "unsupported_claims": [
+    "Nothing leaves your device",
+    "The planner learns what reading does to the mind",
+    "The router keeps the big model for the 27% of questions that need it",
+    "The page makes no network calls once loaded; the counter on the page shows it live"
+   ]
+  }
+ ],
+ "fixed": [
+  "the gate and the planner explained in plain words (named by CEO, CFO, COO, CTO, Support lead, Skeptic)",
+  "frozen and reset defined in plain words (CEO)",
+  "size and reading speed stated, topic and group limits stated (CEO, COO, CTO)",
+  "the bundle holds notes in plain text, said under security (CFO, Support lead)",
+  "the measured network-call count and the gate's share of arithmetic written into the brochure (CFO, COO, Skeptic)"
+ ],
+ "clicked": "Every control (sample, index, read, practise, ask, connect the second node, ask it, export, load, forget, plan) was driven on the live page in a real browser by scripts/u5-session.js; all worked, 0 network calls."
+}

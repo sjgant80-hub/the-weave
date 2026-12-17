@@ -9,7 +9,9 @@ export const GATED = [
   ['src/claims.mjs', ['test/claims.test.mjs']],
   ['src/codec.mjs', ['test/codec.test.mjs']],
   ['src/text.mjs', ['test/text.test.mjs']],
-  ['src/tiny.mjs', ['test/tiny.test.mjs']],
+  // tiny's tests take a second; one mutant of it allocates without end (about a gigabyte a second), so it is given 8 s, not 120: on a hosted runner
+  // the 120 s timeout is never reached, the runner is taken down first
+  ['src/tiny.mjs', ['test/tiny.test.mjs'], 8000],
   ['src/memory.mjs', ['test/memory.test.mjs']],
   ['src/plan.mjs', ['test/plan.test.mjs']],
   ['src/mind.mjs', ['test/mind.test.mjs']],
@@ -44,9 +46,9 @@ const committed = existsSync('data/gates.json') ? JSON.parse(readFileSync('data/
 // a file that is no longer gated (renamed or removed) is dropped from the record, never kept as a pass or a fail
 const files = Object.fromEntries(Object.entries(committed.files).filter(([f]) => GATED.some(([g]) => g === f)));
 let bad = 0;
-for (const [file, tests] of GATED) {
+for (const [file, tests, ms] of GATED) {
   if (only && only !== file) continue;
-  const r = spawnSync(process.execPath, [witness, 'mutate', file, '--cap', '100000', '--timeout', '120000', '--test', 'node', '--test', ...tests], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const r = spawnSync(process.execPath, [witness, 'mutate', file, '--cap', '100000', '--timeout', String(ms || 120000), '--test', 'node', '--test', ...tests], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const out = r.stdout || '';
   let j = null;
   try { j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { j = null; }
