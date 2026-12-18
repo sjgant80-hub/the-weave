@@ -4,7 +4,8 @@
     <li><b>Press Index.</b> It splits your text into notes and groups similar topics. Nothing is read yet.</li>
     <li><b>Press Read all.</b> The memory reads every note and rewrites its own weights as it goes. The chart shows the memory against the same weights frozen.</li>
     <li><b>Press Practise.</b> The mind reads its own notes in random orders and learns what reading does to itself. This is what lets it plan.</li>
-    <li><b>Ask.</b> Type a new note. <b>Ask</b> files it with the tiny node and escalates only if unsure. <b>Plan, then ask</b> starts from an empty memory, plans which notes to read, reads them, then answers.</li>
+    <li><b>Ask your notes.</b> Type a question. The mind searches your notes and quotes the one that answers, word for word, and names it. If your notes do not hold it, it says so and quotes nothing. The same turn files the question with the tiny node (and asks vertex 7 when unsure) and writes the question and the note it quoted into its memory. <b>File a note</b> only files; <b>Plan, then ask</b> starts from an empty memory, plans which notes to read, reads them, then answers.</li>
+    <li><b>Optional: load vertex 7.</b> A bigger reader, downloaded once from this site (358 MB, kept in your browser). It reads your notes too, and from then on the big node answers with it when the tiny node is unsure. Your notes are never sent: the page only fetches vertex 7's files.</li>
     <li><b>Export the whole mind.</b> One file. Load it later, or run it offline with the runner: <code>node weave-runner.mjs weave-mind.json --ask "a note"</code>.</li>
   </ol>
   <p>The sample notes are public-domain books, so you can try it before you trust it with your own.</p>
@@ -19,7 +20,13 @@
     <tr><td><a href="https://sjgant80-hub.github.io/emergent-language/">emergent-language</a></td><td>Tongue: a compact private code two nodes grow</td><td>every message between the two nodes</td><td><span class="tag pass">fused</span> U6</td></tr>
     <tr><td><a href="https://sjgant80-hub.github.io/platonic-stitch/">platonic-stitch</a></td><td>Alignment: two encoders joined by one rotation</td><td>the second node's view of your notes</td><td><span class="tag pass">fused</span> U7</td></tr>
   </tbody></table></div>
-  <p>Two choices, stated as they are. The memory reads on the gated CPU kernel: live-weights' WebGPU kernel keeps its fast weights in one workgroup's memory (32 KB at most) and this memory's are 128 KB. The big node is built in the tab from your notes, so nothing is downloaded; femto-cube's loaded vertex 7 is a downloaded model and is left out, with the optional key box above standing in for a bigger model of your own.</p>
+  <p>Round 3 puts three more things on the same path. <b>Vertex 7</b> (femto-cube's int8 roberta-large, <a href="https://sjgant80-hub.github.io/femto-cube/">its live page</a>) is the reader the router hands its unsure questions to: its model file is used as it ships, with one output field appended so the hidden state of its third layer can be read; the weights are untouched. <b>Grounded recall</b> is the retrieve, ground, quote-or-refuse turn of the grounded-chat kernel (ported as <code>src/recall.mjs</code>, gated). <b>The WebGPU memory</b> is live-weights' own WebGPU kernel with the fast weights in storage buffers (it holds the 128 KB this memory needs); on every load the page reads the same text on the gated CPU kernel and on the GPU, compares every character's loss and the whole carried state, and uses the GPU only if it agrees and is faster.</p>
+  <div class="tablewrap"><table class="t"><thead><tr><th>Added in round 3</th><th>Its job</th><th>Claim</th></tr></thead><tbody>
+    <tr><td>vertex 7 (femto-cube)</td><td>the reader the big node answers with: it knows English the notes do not teach</td><td>U2, U5V</td></tr>
+    <tr><td>grounded recall</td><td>quote the note that answers, or say the notes do not hold it</td><td>U8</td></tr>
+    <tr><td>fast kernel</td><td>the same memory arithmetic, looked up and read in row order</td><td>U9</td></tr>
+    <tr><td>WebGPU memory</td><td>the memory read on the GPU, held to the CPU kernel on every load</td><td>U10</td></tr>
+  </tbody></table></div>
 </div></details>
 
 <details class="honest wide reveal" id="how"><summary>How it works, traced from a real run</summary><div class="in">
@@ -47,12 +54,13 @@
 <details class="honest wide reveal" id="blueprint"><summary>The blueprint: how it is built, organ by organ</summary><div class="in">
   <ul class="plain">
     <li><b>One page, one worker.</b> The page is a single file. The mind lives in a Web Worker built from the same kernels the page inlines, so what answers you is the code the seal froze.</li>
-    <li><b>Memory.</b> live-weights' layer: a small network that takes one gradient step on itself for every character. Its state is 4 arrays and the last few characters, the same size at any length. It is carried between notes, never reset.</li>
+    <li><b>Memory.</b> live-weights' layer: a small network that takes one gradient step on itself for every character. Its state is 4 arrays and the last few characters, the same size at any length. It is carried between notes, never reset. It reads on the GPU when the page finds the GPU agrees with the CPU kernel and is faster, and on the fast CPU kernel otherwise.</li>
     <li><b>Tiny node.</b> femto-cube's int8 softmax over hashed words: <span data-bind="tinyBytes">a few kilobytes</span>. It trains on each note as the mind reads it.</li>
-    <li><b>Gate and big node.</b> femto-cube's coordinator reads the tiny node's entropy against its own rolling baseline. Above it, the question goes to the big node: a hidden-layer femto of <span data-bind="bigBytes">about 130 kilobytes</span> plus the nearest read notes.</li>
+    <li><b>Gate and big node.</b> femto-cube's coordinator reads the tiny node's entropy against its own rolling baseline. Above it, the question goes to the big node: a hidden-layer femto of <span data-bind="bigBytes">about 130 kilobytes</span> plus the nearest read notes, blended with <b>vertex 7's reading</b> of the question: the vote of the read notes nearest to it in vertex 7's space (its third layer, mean over the first 64 tokens, int8). Without vertex 7 loaded the big node is the first part alone.</li>
+    <li><b>Recall.</b> A BM25 search over every note you loaded, the notes that cover enough of the question's words ranked by how much they cover, then the sentence of the best one that holds most of the question, in quotation marks, with the note named. If no note covers enough, the answer is the refusal and the nearest note's name. The check that the quotation is word for word in the note is the same one that checks a language model's answer in the grounded-chat kernel.</li>
     <li><b>Planner.</b> world-engine's cross-entropy planner over a world model that the mind trains on itself while it practises. The planner never sees the answer; it sees readiness and familiarity.</li>
     <li><b>Tongue and second node.</b> emergent-language's dot-cube code grown from the nodes' own traffic; platonic-stitch's whitening and one orthogonal rotation fitted on notes both nodes hold.</li>
-    <li><b>Bundle.</b> The notes, the carried memory, both nodes' weights, the planner's world model, the tongue's table and a SHA-256 over all of it. A changed byte is refused on load.</li>
+    <li><b>Bundle.</b> The notes, the carried memory, both nodes' weights, vertex 7's readings of your notes (int8, a scale each) and of the questions asked, the planner's world model, the tongue's table and a SHA-256 over all of it. A changed byte is refused on load.</li>
   </ul>
   <p>Powered by the Konomi architecture, created by Thomas Frumkin.</p>
   <p>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</p>
@@ -74,7 +82,7 @@
     <tr><td>CFO</td><td>The router keeps the big model for the <span data-bind="escShare">minority</span> of questions that need it. Measured: the gate spends <span data-bind="opsShare">a fraction</span> of the big node's arithmetic. Use the calculator below with your own numbers.</td></tr>
     <tr><td>COO</td><td>Filing and triage that learns each team's notes in an afternoon. A plan reads <span data-bind="readShare">a small part</span> of the notes to answer, not all of them.</td></tr>
     <tr><td>CTO / CISO</td><td>No server, no key, no upload. The page makes <span data-bind="netCalls">no</span> network calls once loaded; the counter on the page shows it live. One file in, one file out, hashed.</td></tr>
-    <tr><td>Teams</td><td>Ask in plain words, see which notes the answer rests on, and see why it was routed the way it was.</td></tr>
+    <tr><td>Teams</td><td>Ask in plain words and get the note that answers, quoted word for word and named, or an honest "not in your notes". See why the question was routed the way it was.</td></tr>
   </tbody></table></div>
   <div class="glass" style="text-align:left"><h3>Your cost, from your numbers</h3>
     <p class="hint">Enter what you pay today. The saving is computed from the measured share of questions the router sends to the big model.</p>
@@ -96,10 +104,10 @@
     <li><b>The text model is small.</b> The memory reads characters with a layer of 64 by 128 fast weights. It remembers style and recent words; it does not write or reason.</li>
     <li><b>The memory helps on the note in hand, and a turn on; more reading does not add.</b> In the sealed run its gain over a reset layer appears after the first turn and then stays flat, and it gives no help on words from earlier turns. It is a working memory of a few thousand characters, not an archive. The archive is the tiny node and the notes themselves.</li>
     <li><b>Size.</b> There is no cap on notes; reading time grows with them, up to five groups of topics and 24 topics. The exported file grows with the notes it holds.</li>
-    <li><b>How fast it reads.</b> About 1,000 to 2,500 characters a second on a laptop CPU, so 180,000 characters take one to three minutes. Practising adds a few more. Larger piles want patience, or a smaller first batch.</li>
+    <li><b>How fast it reads.</b> The sealed run reads a note about <span data-bind="readSpeedup">several times</span> faster than the round-2 kernel, and a grounded turn takes <span data-bind="turnTime">a second or two</span> (U9). Reading on the GPU is used only where it is faster on your machine; the badge under the mind says which engine read your notes. Vertex 7 reading your notes in the browser takes minutes on one thread (it is a 24-layer reader cut to its third layer), once per set of notes; the mind answers without it meanwhile.</li>
     <li><b>The planner plans reading.</b> Its actions are "read the next notes of group g" and "answer". Up to five groups of topics.</li>
     <li><b>The tongue carries up to 24 topics.</b> More than that needs a second tongue.</li>
-    <li><b>Left out on purpose.</b> live-weights' WebGPU kernel (this memory is wider than its workgroup memory), femto-cube's downloaded vertex 7 and WebLLM (each needs a download, and this page downloads nothing after it loads). The key box is the only door out, and it is shut until you fill it in.</li>
+    <li><b>Left out on purpose.</b> WebLLM and any text generator: the answer is your own sentence, quoted, not a model's rewrite of it. The key box is the only door that sends anything out, and it is shut until you fill it in. Vertex 7 downloads only when you press its button; the page then fetches only its files from this site.</li>
     <li><b>One sealed run.</b> It was made on public-domain books. Your notes will differ; run your own and read the numbers on the page.</li>
   </ul>
 </div></details>

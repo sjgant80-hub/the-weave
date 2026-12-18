@@ -1,5 +1,5 @@
 {
- "note": "byte-for-byte copies of the five organs' gated kernels, pinned by SHA-256; test/organs.test.mjs holds every file to its pin",
+ "note": "byte-for-byte copies of the five organs' gated kernels, pinned by SHA-256; test/organs.test.mjs holds every file to its pin; round 3 adds femto-cube/bpe.mjs (vertex 7's tokenizer) and live-weights/gpu.js (the WebGPU kernel), each with the commit of the file",
  "organs": {
   "live-weights": {
    "repo": "https://github.com/sjgant80-hub/live-weights",
@@ -30,6 +30,12 @@
      "from": "src/tasks.mjs",
      "sha256": "8b2b721825ff6645f42504c2d822771e1c56a89e3a2089e0d2685317415eaa65",
      "bytes": 4289
+    },
+    "gpu.js": {
+     "from": "page/gpu.js",
+     "sha256": "57a7b7901ba5bc8a7496aff1773a76ae28ea07c70ad6c304126951c6bc77eab5",
+     "bytes": 14129,
+     "commit": "aeb822f51ec422a94d042ef751d84c27277060c6"
     }
    }
   },
@@ -52,6 +58,12 @@
      "from": "src/coordinator.mjs",
      "sha256": "6ee4fdf3a353405e791c9f5ee4a8c48a191d652f88859dd100799c6bbdfa2d85",
      "bytes": 4335
+    },
+    "bpe.mjs": {
+     "from": "src/bpe.mjs",
+     "sha256": "e3c927d1d1e22581dc954b50d58fd323ee9514ec72613b9e119d721beb56cb3a",
+     "bytes": 2932,
+     "commit": "52ad7811f8560797258dc26a72b2149b4e8526a7"
     }
    }
   },

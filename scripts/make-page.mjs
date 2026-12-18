@@ -16,13 +16,13 @@ export const KERNELS = [
   // the five organs' gated kernels, byte for byte (vendor/organs/SOURCE.json pins every file)
   ['LW_NN', 'vendor/organs/live-weights/nn.mjs'], ['LW_TAPE', 'vendor/organs/live-weights/tape.mjs'], ['LW_TTT', 'vendor/organs/live-weights/ttt.mjs'],
   ['LW_TASKS', 'vendor/organs/live-weights/tasks.mjs'], ['LW_FUSED', 'vendor/organs/live-weights/fused.mjs'],
-  ['FC_FEAT', 'vendor/organs/femto-cube/featurize.mjs'], ['FC_FEMTO', 'vendor/organs/femto-cube/femto.mjs'], ['FC_COORD', 'vendor/organs/femto-cube/coordinator.mjs'],
+  ['FC_FEAT', 'vendor/organs/femto-cube/featurize.mjs'], ['FC_BPE', 'vendor/organs/femto-cube/bpe.mjs'], ['FC_FEMTO', 'vendor/organs/femto-cube/femto.mjs'], ['FC_COORD', 'vendor/organs/femto-cube/coordinator.mjs'],
   ['WE_KERNEL', 'vendor/organs/world-engine/kernel.mjs'], ['WE_NN', 'vendor/organs/world-engine/nn.mjs'], ['WE_WORLD', 'vendor/organs/world-engine/world.mjs'],
   ['WE_JEPA', 'vendor/organs/world-engine/jepa.mjs'], ['WE_PRED', 'vendor/organs/world-engine/predictor.mjs'], ['WE_PLAN', 'vendor/organs/world-engine/planner.mjs'],
   ['PS_KERNEL', 'vendor/organs/platonic-stitch/kernel.mjs'], ['PS_WORLD', 'vendor/organs/platonic-stitch/world.mjs'], ['PS_ALIGN', 'vendor/organs/platonic-stitch/align.mjs'],
   ['EL_TONGUE', 'vendor/organs/emergent-language/tongue.mjs'], ['SHA', 'vendor/light/sha256.mjs'],
   // this repository's own kernels
-  ['CODEC', 'src/codec.mjs'], ['TEXT', 'src/text.mjs'], ['TINY', 'src/tiny.mjs'], ['MEMORY', 'src/memory.mjs'], ['PLAN', 'src/plan.mjs'], ['MIND', 'src/mind.mjs'],
+  ['CODEC', 'src/codec.mjs'], ['TEXT', 'src/text.mjs'], ['TINY', 'src/tiny.mjs'], ['V7', 'src/v7.mjs'], ['RECALL', 'src/recall.mjs'], ['FASTMEM', 'src/fastmem.mjs'], ['GPUCHECK', 'src/gpucheck.mjs'], ['MEMORY', 'src/memory.mjs'], ['PLAN', 'src/plan.mjs'], ['MIND', 'src/mind.mjs'],
   ['PEER', 'src/peer.mjs'], ['BUNDLE', 'src/bundle.mjs'], ['CLAIMS', 'src/claims.mjs'],
 ];
 // the kernels a worker and the offline runner need, as source text (everything but the house kit and the claims judge)
@@ -73,7 +73,7 @@ export function build(root = '.') {
   const data = { run: opt('data/run.json'), model: opt('data/models/weave-text.json'), sample: read('data/sample-notes.txt'), organs: opt('vendor/organs/SOURCE.json'), gates: opt('data/gates.json'), u5: opt('data/u5.json'), seal: opt('SEAL.json'), diag: opt('data/diagnose-u2.json') };
   return read('page/template.html').replace('/*HOUSE_CSS*/', () => read('vendor/house/house.css').trim()).replace('/*PAGE_CSS*/', () => read('page/style.css').trim())
     .replace('/*EXPLAINERS*/', () => read('page/explainers.html').trim()).replace('/*KERNELS*/', () => kernels)
-    .replace('/*SOURCES*/', () => `// the portable kernels as text, for the mind's worker and the offline runner\nconst SOURCES = ${json(portable)};\nconst RUNNER_TAIL = ${json(read('page/runner-tail.mjs'))};\nconst RUNNER_HEAD = ${json(runnerHead())};\nconst WORKER_CODE = ${json(read('page/worker.js'))};`)
+    .replace('/*SOURCES*/', () => `// the portable kernels as text, for the mind's worker and the offline runner\nconst SOURCES = ${json(portable)};\nconst V7_SOURCES = ${json(scoped.filter(([ns]) => ['FC_BPE', 'V7'].includes(ns)).map(([, c]) => c).join('\n\n'))};\nconst V7_WORKER = ${json(read('page/v7worker.js'))};\nconst GPU_SRC = ${json(read('vendor/organs/live-weights/gpu.js'))};\nconst RUNNER_TAIL = ${json(read('page/runner-tail.mjs'))};\nconst RUNNER_HEAD = ${json(runnerHead())};\nconst WORKER_CODE = ${json(read('page/worker.js'))};`)
     .replace('/*DATA*/', () => json(data)).replace('/*APP*/', () => read('page/app.js').trim());
 }
 export const runnerHead = () => `#!/usr/bin/env node\n// weave-runner.mjs — the weave's mind, offline: the five organs' kernels and the wiring, in one file. No packages, no network.\n//   node weave-runner.mjs mind.json --ask "a note to file" [--force tiny|big] [--json]\n//   node weave-runner.mjs mind.json --read more-notes.txt --export mind2.json\n// Powered by the Konomi architecture, created by Thomas Frumkin.\n// DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.`;

@@ -130,10 +130,21 @@ export function vote(read, text, K, k) {
   return Array.from(p, (v) => v / tot);
 }
 
+/** fromProbs(probs) → { probs, top, p, margin, h } for a distribution over topics (null for an empty one) */
+export function fromProbs(probs) {
+  if (!Array.isArray(probs) || probs.length < 2) return null;
+  const top = probs.indexOf(Math.max(...probs)), second = Math.max(...probs.filter((_, i) => i !== top));
+  return { probs, top, p: probs[top], margin: probs[top] - second, h: entropy(probs) };
+}
+
+/** blend(a, b) → the answer whose distribution is the mean of two answers' (null when either is missing or they are not the same length) */
+export function blend(a, b) {
+  if (!a || !b || !a.probs || !b.probs || a.probs.length !== b.probs.length) return null;
+  return fromProbs(a.probs.map((x, i) => (x + b.probs[i]) / 2));
+}
+
 /** bigAnswer(bigModel, read, text, K) → { probs, top, p, margin, h } — the hidden femto and the nearest-items vote, averaged */
 export function bigAnswer(bigModel, read, text, K) {
   const a = bigModel ? answer(bigModel, text) : null, v = vote(read, text, K, 7);
-  const probs = a ? a.probs.map((x, i) => (x + v[i]) / 2) : v;
-  const top = probs.indexOf(Math.max(...probs)), second = Math.max(...probs.filter((_, i) => i !== top));
-  return { probs, top, p: probs[top], margin: probs[top] - second, h: entropy(probs) };
+  return fromProbs(a ? a.probs.map((x, i) => (x + v[i]) / 2) : v);
 }

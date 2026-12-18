@@ -43,6 +43,15 @@ export const CLAIMS = [
     run: 'u6', checks: [abs('u6.lossless', '===', 1), abs('u6.ratioGrown', '>=', 4), ratio('u6.ratioGrown', 'u6.ratioPlain', '>=', 1.25), abs('u6.bytesPerMessage', '<=', 4)] },
   { id: 'U7', name: 'A second node joins by one rotation', bar: 'two nodes grown on different views and different notes, joined by one rotation fitted on shared notes: the same note is found across them at least 10× above chance, and a note read by node B is filed by node A at least 3/4 as well as by its own vectors and 1/4 better than without the rotation',
     run: 'u7', checks: [ratio('u7.r1', 'u7.chance', '>=', 10), abs('u7.r5', '>=', 0.125), ratio('u7.viaRotationAcc', 'u7.ownAcc', '>=', 0.75), diff('u7.viaRotationAcc', 'u7.unrotatedAcc', '>=', 0.25)] },
+  // ---- round 3 (the grail round): the claims the new wiring makes ----------------------------------------------------------------------------
+  { id: 'U8', name: 'Grounded recall: it quotes your notes, or says it has nothing', bar: 'on 60 or more questions made from notes that are loaded, at least 9 in 10 are answered and the answer names the note the question came from; every answer quotes its note word for word and names it; on 60 or more questions made from notes that are NOT loaded, at least 9 in 10 are refused with no invented quotation; and a grounded turn writes the question and the note it recalled into the memory, the same way every time',
+    run: 'u8', checks: [abs('u8.nAnswerable', '>=', 60), abs('u8.nUnanswerable', '>=', 60), abs('u8.answered', '>=', 0.9), abs('u8.namesSource', '>=', 0.9), abs('u8.grounded', '===', 1), abs('u8.refused', '>=', 0.9), abs('u8.invented', '===', 0), abs('u8.turnsAdapted', '===', 1), abs('u8.turnsSame', '===', 1)] },
+  { id: 'U9', name: 'Speed: a grounded turn in seconds', bar: 'on this machine, in the same run, the median grounded turn (plan, file, recall, write to the memory) takes at most 1 second and at most two-thirds of the time the round-2 mechanism took; the memory reads your notes at least 2× faster than the round-2 mechanism and agrees with its kernel to within 1/1000',
+    run: 'u9', checks: [abs('u9.n', '>=', 20), abs('u9.median', '<=', 1), ratio('u9.baselineMedian', 'u9.median', '>=', 1.5), ratio('u9.readRate', 'u9.baselineReadRate', '>=', 2), abs('u9.agreeLogit', '<=', 0.001), abs('u9.agreeState', '<=', 0.001)] },
+  { id: 'U10', name: 'The memory on the GPU agrees with the memory on the CPU', bar: 'in a real browser, the fast-weight memory read on WebGPU gives the same loss on every character and the same carried memory as the gated CPU kernel to within 2/1000 on every test text, and a mismatch makes the page fall back to the CPU',
+    run: 'u10', checks: [abs('u10.adapter', '===', 1), abs('u10.texts', '>=', 3), abs('u10.agree', '===', 1), abs('u10.maxLoss', '<=', 0.002), abs('u10.maxState', '<=', 0.002), abs('u10.fallback', '===', 1)] },
+  { id: 'U5V', name: 'Loading vertex 7 sends none of your data', bar: 'when you ask the page to load vertex 7, it makes only GET requests, only to the vertex-7 files on the same site, with none of your text in any address; after it is loaded, asking and reading make no network call; and the browser\'s vertex 7 reads notes to within 1/1000 of the sealed run\'s cosine',
+    run: 'u5v', checks: [abs('u5v.requests', '>=', 3), abs('u5v.nonGet', '===', 0), abs('u5v.offSite', '===', 0), abs('u5v.userTextInUrls', '===', 0), abs('u5v.afterLoadCalls', '===', 0), abs('u5v.cosMin', '>=', 0.999), abs('u5v.sameTop', '===', 1)] },
 ];
 
 const present = (run, c) => run != null && typeof run === 'object' && get(run, c.run) != null;
@@ -66,6 +75,10 @@ export function receipts(run) {
   if (u5) out.push({ was: String(u5.actions), now: String(u5.calls), label: 'actions in a full session, then network calls made (U5)' });
   if (u6) out.push({ was: f2(u6.englishBytes) + ' B', now: f2(u6.bytesPerMessage) + ' B', label: 'a message to the second node in words, then in the tongue the two nodes grew (U6)' });
   if (u7) out.push({ was: p0(u7.chance), now: p0(u7.r1), label: 'chance of finding the same note across two nodes, then through one rotation (U7)' });
+  const u8 = get(run, 'u8'), u9 = get(run, 'u9'), u10 = get(run, 'u10');
+  if (u8) out.push({ was: p0(u8.refusedBare === undefined ? 0 : u8.refusedBare), now: p0(u8.refused), label: `questions about notes you never loaded: refused, first by a mind with no recall, then by the grounded turn; ${p0(u8.answered)} of the questions about your own notes were answered, ${p0(u8.namesSource)} naming the right note (U8)` });
+  if (u9) out.push({ was: f2(u9.baselineMedian) + ' s', now: f2(u9.median) + ' s', label: 'the median grounded turn: the round-2 mechanism, then this one, on this machine (U9)' });
+  if (u10) out.push({ was: f2(u10.cpuMs) + ' ms', now: f2(u10.gpuMs) + ' ms', label: 'a note read into the memory on the CPU, then on WebGPU; same loss and state to within ' + (u10.maxLoss > 0 ? u10.maxLoss.toExponential(1) : '0') + ' (U10)' });
   return out;
 }
 

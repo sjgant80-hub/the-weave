@@ -21,13 +21,13 @@
   <div class="wrap">
     <p class="eyebrow">AI Native Solutions · The Weave</p>
     <h1>One mind, <em>on your own notes.</em></h1>
-    <p class="sub">It remembers what it reads, answers cheap, asks a bigger node only when unsure, and plans before it acts. In this tab. Nothing leaves your device.</p>
+    <p class="sub">It quotes your own notes back, or says it has nothing. It learns them as it reads, asks a bigger reader only when unsure, and plans before it acts. In this tab. Nothing leaves your device.</p>
     <div class="glass mind" id="glass">
       <div class="steps">
         <div class="step" id="s1"><span class="no">1</span><div><b>Your notes</b><span class="hint">Paste notes with a heading for each topic, or drop files.</span></div></div>
         <div class="step" id="s2"><span class="no">2</span><div><b>Read them</b><span class="hint">The memory rewrites its weights as it reads.</span></div></div>
         <div class="step" id="s3"><span class="no">3</span><div><b>Practise</b><span class="hint">The planner learns what reading does to the mind.</span></div></div>
-        <div class="step" id="s4"><span class="no">4</span><div><b>Ask</b><span class="hint">Give it a new note. It says which topic.</span></div></div>
+        <div class="step" id="s4"><span class="no">4</span><div><b>Ask</b><span class="hint">It quotes the note that answers, names it, or says it has nothing.</span></div></div>
       </div>
       <div class="two inputs">
         <div class="box">
@@ -47,15 +47,21 @@
         </div>
         <div class="box">
           <h4>Ask the mind</h4>
-          <textarea id="q" class="short" spellcheck="false" aria-label="A new note to file" placeholder="A new note. Which of your topics does it belong to?"></textarea>
+          <textarea id="q" class="short" spellcheck="false" aria-label="A question about your notes, or a new note to file" placeholder="Ask about your notes, or paste a new note to file."></textarea>
           <div class="row">
-            <button id="bAsk" class="btn primary" type="button" disabled>Ask</button>
-            <button id="bPlan" class="btn primary" type="button" disabled>Plan, then ask</button>
+            <button id="bRecall" class="btn primary" type="button" disabled>Ask your notes</button>
+            <button id="bAsk" class="btn ghost" type="button" disabled>File a note</button>
+            <button id="bPlan" class="btn ghost" type="button" disabled>Plan, then ask</button>
             <button id="bPeer" class="btn ghost" type="button" disabled>Connect a second node</button>
             <button id="bCold" class="btn ghost" type="button" disabled>Forget what it read</button>
           </div>
+          <div class="recall" id="recall" aria-live="polite"></div>
           <div class="answer" id="answer" aria-live="polite">Nothing asked yet.</div>
           <div class="route" id="route"></div>
+          <div class="v7row">
+            <div class="row"><button id="bV7" class="btn ghost" type="button" disabled>Load vertex 7 (a bigger reader, 358 MB, once)</button><span class="hint" id="v7s">Off. Without it the big node learns only from your notes.</span></div>
+            <div class="bar"><i id="v7prog"></i></div>
+          </div>
           <details class="byok"><summary>Optional: a bigger model of your own</summary>
             <p class="hint">Off unless you fill it in. It sends your note and its three nearest notes to the address you type, with your key, and nowhere else. The key stays in this tab's memory.</p>
             <div class="row"><label for="kUrl">Address<input id="kUrl" type="text" placeholder="https://api.example.com/v1" autocomplete="off"></label><label for="kModel">Model<input id="kModel" type="text" placeholder="model name" autocomplete="off"></label><label for="kKey">Key<input id="kKey" type="password" autocomplete="off"></label></div>
@@ -74,7 +80,7 @@
         <label for="loadMind" class="filebtn">Load a mind<input id="loadMind" type="file" accept=".json,application/json"></label>
         <button id="bRunner" class="btn ghost" type="button">Offline runner</button>
         <span class="badge on" id="net">network calls since load: 0</span>
-        <span class="badge" id="engine">engine: gated kernels on the CPU</span>
+        <span class="badge" id="engine">memory engine: starting</span>
       </div>
     </div>
   </div>
@@ -85,7 +91,7 @@
 <section class="pad" id="result">
   <div class="wrap">
     <p class="kline reveal">The sealed run</p>
-    <h2 class="claim reveal">Eight claims about the wiring. <b>One run, on books nothing was trained on.</b></h2>
+    <h2 class="claim reveal">Claims about the wiring. <b>One run, on books nothing was trained on.</b></h2>
     <div class="stats" id="receipts">Sealing now.</div>
   </div>
 </section>
@@ -94,15 +100,17 @@
   <div class="wrap">
     <p class="kline reveal">The claims, written first</p>
     <h2 class="claim reveal">The pass marks were fixed <b>before the run.</b></h2>
-    <div class="stack reveal" id="claimStack">Sealing now.</div>
-    <div class="glass reveal" style="text-align:left;margin-top:22px"><h3>Judge the run in this tab</h3><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+    <details class="honest wide reveal" id="allClaims"><summary>Every claim, its bar and its result</summary><div class="in">
+      <div class="stack" id="claimStack">Sealing now.</div>
+      <div class="glass" style="text-align:left;margin-top:22px"><h3>Judge the run in this tab</h3><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+    </div></details>
   </div>
 </section>
 
 <section class="pad" id="more">
   <div class="wrap">
     <p class="kline reveal">Underneath</p>
-    <h2 class="claim reveal">Five proven organs, <b>one mind.</b></h2>
+    <h2 class="claim reveal">Five proven organs, a bigger reader, a recall: <b>one mind.</b></h2>
     /*EXPLAINERS*/
   </div>
 </section>

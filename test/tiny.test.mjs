@@ -143,3 +143,15 @@ test('fitHidden arithmetic is pinned', () => {
   assert.equal(fnv(fitHidden([{ idx: [], y: 1 }, { idx: [1, 2], y: 0 }, { idx: [], y: 1 }], 2, 3).bytes), 3408648149);   // a note with no active bucket leaves a hidden unit at exactly 0
   assert.equal(fnv(fitHidden([{ idx: [1, 2, 3], y: 2 }, { idx: [2, 5], y: 0 }, { idx: [7], y: 1 }], 3, 4).bytes), 1553591319);
 });
+
+import { fromProbs, blend, bigAnswer as bigAns } from '../src/tiny.mjs';
+test('fromProbs: top, its probability, the margin to the second, the entropy; null unless a distribution of two or more', () => {
+  const a = fromProbs([0.2, 0.5, 0.3]); assert.equal(a.top, 1); assert.equal(a.p, 0.5); assert.ok(Math.abs(a.margin - 0.2) < 1e-12); assert.ok(a.h > 0 && a.h < 1); assert.deepEqual(a.probs, [0.2, 0.5, 0.3]);
+  assert.equal(fromProbs([0.5, 0.5]).h, 1); assert.ok(fromProbs([1, 0]).h === 0 || Object.is(fromProbs([1, 0]).h, -0)); assert.equal(fromProbs([0.5, 0.5]).top, 0);
+  assert.equal(fromProbs([1]), null); assert.equal(fromProbs([]), null); assert.equal(fromProbs(null), null); assert.equal(fromProbs('ab'), null);
+});
+test('blend: the mean of two answers\' distributions, null when either is missing or they differ in length', () => {
+  const b = blend(fromProbs([0.8, 0.2, 0]), fromProbs([0, 0.4, 0.6])); assert.ok([0.4, 0.3, 0.3].every((x, i) => Math.abs(b.probs[i] - x) < 1e-12)); assert.equal(b.top, 0);
+  assert.equal(blend(fromProbs([0.9, 0.1]), fromProbs([0.1, 0.9])).top, 0); assert.equal(blend(null, fromProbs([0.5, 0.5])), null); assert.equal(blend(fromProbs([0.5, 0.5]), null), null);
+  assert.equal(blend(fromProbs([0.5, 0.5]), fromProbs([0.2, 0.3, 0.5])), null); assert.equal(blend({}, fromProbs([0.5, 0.5])), null); assert.equal(blend(fromProbs([0.5, 0.5]), {}), null);
+});

@@ -906,6 +906,63 @@ function configFeatures(text, D) {
 return { fnv1a, buckets, words, charGrams, textFeatures, orderFeatures, charFeatures, surfaceFeatures, SEP, subjectOf, filesOf, pathFeatures, shapeFeatures, bodyFeatures, authorFeatures, unionFeatures, diffOf, diffFeatures, forgeFeatures, filesPathFeatures, filesExtFeatures, filesTopFeatures, filesCountFeatures, filesTestFeatures, filesMaintFeatures, filesDocFeatures, filesNameFeatures, FILES_SUBVIEWS, filesFlatFeatures, allFeatures, N_VIEWS, viewFeatures, shape, configFeatures };
 })();
 
+// vendor/organs/femto-cube/bpe.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const FC_BPE = (() => {
+// bpe.mjs — ROUND 9. The byte-level BPE tokenizer of vertex 7 (RoBERTa's: GPT-2 byte-to-unicode table, GPT-2 pre-tokenizer pattern, merges by rank), in plain JS, so that the
+// browser and the scoring run feed vertex 7 EXACTLY the token ids it was trained on (checked id for id against the Hugging Face tokenizer, test/bpe.test.mjs). No I/O, no model:
+// it is given the vocabulary (token -> id) and the merges text. Pure and total: never throws.
+const PAT = /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+const BOS = 0, PAD = 1, EOS = 2, UNK = 3;
+
+/** byteTable() → the 256-entry byte -> printable unicode character table of GPT-2 */
+function byteTable() {
+  const bs = [];
+  for (let b = 33; b <= 126; b++) bs.push(b);
+  for (let b = 161; b <= 172; b++) bs.push(b);
+  for (let b = 174; b <= 255; b++) bs.push(b);
+  const t = new Array(256);
+  for (const b of bs) t[b] = String.fromCharCode(b);
+  let n = 0;
+  for (let b = 0; b < 256; b++) if (t[b] === undefined) t[b] = String.fromCharCode(256 + n++);
+  return t;
+}
+
+/** makeTokenizer(vocab, mergesText) → { encode(text, maxlen) → ids } | null. vocab: { token: id }; mergesText: the merges.txt lines "a b" (line i has rank i) */
+function makeTokenizer(vocab, mergesText) {
+  if (!vocab || typeof vocab !== 'object' || typeof mergesText !== 'string') return null;
+  // the merges in rank order (line i has rank i; RoBERTa's "#version" header is a harmless rank-0 entry no pair of real tokens can equal)
+  const merges = mergesText.split('\n').map((l) => l.trimEnd().split(' ')), rank = new Map(merges.map((m, i) => [m.join(' '), i]));
+  const table = byteTable(), enc = new TextEncoder(), cache = new Map();
+  const bpe = (word) => {
+    if (cache.has(word)) return cache.get(word);
+    let parts = [...word];
+    for (;;) {
+      const found = []; // the ranks of every adjacent pair that is a merge
+      for (let i = 0; i + 1 < parts.length; i++) { const r = rank.get(parts[i] + ' ' + parts[i + 1]); if (r !== undefined) found.push(r); }
+      if (found.length === 0) break;
+      const [a, b] = merges[Math.min(...found)], next = []; // the best-ranked merge, applied to every occurrence at once
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i] === a && parts[i + 1] === b) { next.push(a + b); i++; } else next.push(parts[i]);
+      }
+      parts = next;
+    }
+    const ids = parts.map((p) => (Object.hasOwn(vocab, p) ? vocab[p] : UNK));
+    cache.set(word, ids);
+    return ids;
+  };
+  return {
+    /** encode(text, maxlen) → [BOS, ...tokens (at most maxlen - 2), EOS] */
+    encode(text, maxlen) {
+      const ids = [];
+      for (const m of String(text).matchAll(PAT)) ids.push(...bpe(Array.from(enc.encode(m[0]), (b) => table[b]).join('')));
+      const cap = Number.isInteger(maxlen) && maxlen >= 2 ? maxlen - 2 : ids.length;
+      return [BOS, ...ids.slice(0, cap), EOS];
+    },
+  };
+}
+return { BOS, byteTable, makeTokenizer };
+})();
+
 // vendor/organs/femto-cube/femto.mjs, inlined byte for byte (imports read the scopes above; export removed)
 const FC_FEMTO = (() => {
 const { viewFeatures, N_VIEWS } = FC_FEAT;
@@ -4069,14 +4126,445 @@ function vote(read, text, K, k) {
   return Array.from(p, (v) => v / tot);
 }
 
-/** bigAnswer(bigModel, read, text, K) → { probs, top, p, margin, h } — the hidden femto and the nearest-items vote, averaged */
-function bigAnswer(bigModel, read, text, K) {
-  const a = bigModel ? answer(bigModel, text) : null, v = vote(read, text, K, 7);
-  const probs = a ? a.probs.map((x, i) => (x + v[i]) / 2) : v;
+/** fromProbs(probs) → { probs, top, p, margin, h } for a distribution over topics (null for an empty one) */
+function fromProbs(probs) {
+  if (!Array.isArray(probs) || probs.length < 2) return null;
   const top = probs.indexOf(Math.max(...probs)), second = Math.max(...probs.filter((_, i) => i !== top));
   return { probs, top, p: probs[top], margin: probs[top] - second, h: entropy(probs) };
 }
-return { D, H, lcg, feats, newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, neighbours, vote, bigAnswer };
+
+/** blend(a, b) → the answer whose distribution is the mean of two answers' (null when either is missing or they are not the same length) */
+function blend(a, b) {
+  if (!a || !b || !a.probs || !b.probs || a.probs.length !== b.probs.length) return null;
+  return fromProbs(a.probs.map((x, i) => (x + b.probs[i]) / 2));
+}
+
+/** bigAnswer(bigModel, read, text, K) → { probs, top, p, margin, h } — the hidden femto and the nearest-items vote, averaged */
+function bigAnswer(bigModel, read, text, K) {
+  const a = bigModel ? answer(bigModel, text) : null, v = vote(read, text, K, 7);
+  return fromProbs(a ? a.probs.map((x, i) => (x + v[i]) / 2) : v);
+}
+return { D, H, lcg, feats, newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, neighbours, vote, fromProbs, blend, bigAnswer };
+})();
+
+// src/v7.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const V7 = (() => {
+// v7.mjs — the reader the router hands its unsure questions to: femto-cube's vertex 7 (one roberta-large, int8), read as a text ENCODER.
+//   The vertex-7 file has two heads (commit type, project scaffold) and no output for what it understood of a text. Its encoder, though, is a
+//   large model that knows English the user's notes do not teach. This kernel takes the model's own bytes, appends one protobuf field that
+//   exposes the hidden state of one layer as a graph output (a repeated message field's later copy is merged into the first, so the model's
+//   weights are untouched byte for byte), pools that state into one vector per text, and reads a question by the notes it is nearest to in
+//   that space. Everything here is pure arithmetic over given arrays: the browser (page/v7.js) and the sealed run (scripts/v7-embed.mjs) run
+//   the model, this file works on what comes out.
+//     withOutput(modelBytes, name)    the model bytes with a graph output added
+//     pool(data, T, D)                the mean of T token states of D numbers
+//     quant(v) / dequant(q)           one vector as int8 and a scale
+//     fitReader(vecs, ys, K) / readerAnswer(rd, v, k)    the notes' vectors, centred and scaled; a question's vote among its k nearest notes
+// Total: a bad input yields null, never an exception.
+const OUT = '/enc/encoder/layer.3/output/LayerNorm/Add_1_output_0';   // chosen on the development books, before the seal
+const DIM = 1024;
+const NEIGHBOURS = 7;
+const MAXLEN = 64;
+
+const varint = (n) => { const o = []; for (;;) { const b = n & 0x7f; n = Math.floor(n / 128); if (n) o.push(b | 0x80); else { o.push(b); return o; } } };
+const field = (tag, bytes) => [tag, ...varint(bytes.length), ...bytes];
+
+/** tail(name) → the bytes of a ModelProto holding only a graph with one more output called `name` (float tensor) */
+function tail(name) {
+  if (typeof name !== 'string' || !name.length || name.length > 200) return null;
+  const nm = Array.from(new TextEncoder().encode(name));
+  const info = field(0x62, [...field(0x0a, nm), ...field(0x12, field(0x0a, [0x08, 0x01]))]);   // GraphProto.output: ValueInfoProto{ name, type: tensor float }
+  return Uint8Array.from(field(0x3a, info));                                                    // ModelProto.graph
+}
+
+/** withOutput(bytes, name) → the model bytes with the tail appended, a new array (the input is left alone), or null */
+function withOutput(bytes, name) {
+  const t = tail(name);
+  if (!t || !(bytes instanceof Uint8Array) || !bytes.length) return null;
+  const out = new Uint8Array(bytes.length + t.length); out.set(bytes, 0); out.set(t, bytes.length);
+  return out;
+}
+
+/** pool(data, T, D) → the mean over T tokens of D-wide states laid out token after token, as Float32Array(D); null when data is too short */
+function pool(data, T, D = DIM) {
+  if (!data || !Number.isInteger(T) || T < 1 || !Number.isInteger(D) || D < 1 || data.length < T * D) return null;
+  const m = new Float32Array(D);
+  for (let t = 0; t < T; t++) for (let j = 0; j < D; j++) m[j] += data[t * D + j];
+  for (let j = 0; j < D; j++) m[j] /= T;
+  return m;
+}
+
+/** quant(v) → { q: Int8Array, s } with v ≈ q × s (s = the largest absolute value / 127), or null */
+function quant(v) {
+  if (!v || !v.length) return null;
+  let mx = 0; for (let i = 0; i < v.length; i++) { const a = Math.abs(v[i]); if (!Number.isFinite(a)) return null; if (a > mx) mx = a; }
+  const s = mx > 0 ? mx / 127 : 1, q = new Int8Array(v.length);
+  for (let i = 0; i < v.length; i++) q[i] = Math.round(v[i] / s);
+  return { q, s };
+}
+/** dequant({ q, s }) → Float32Array */
+function dequant(x) {
+  if (!x || !x.q || !(x.s > 0)) return null;
+  const v = new Float32Array(x.q.length); for (let i = 0; i < v.length; i++) v[i] = x.q[i] * x.s;
+  return v;
+}
+
+const unit = (v) => { let s = 1e-9; for (let i = 0; i < v.length; i++) s += v[i] * v[i]; s = Math.sqrt(s); const o = new Float32Array(v.length); for (let i = 0; i < v.length; i++) o[i] = v[i] / s; return o; };
+
+/** fitReader(vecs, ys, K) → the reader over the notes' vectors (quantised { q, s } each): the mean and spread of each dimension, and every note as a
+ *  unit vector of its standardised self; null unless there are notes and every label is a topic below K */
+function fitReader(vecs, ys, K) {
+  if (!Array.isArray(vecs) || !Array.isArray(ys) || vecs.length !== ys.length || !vecs.length || !Number.isInteger(K) || K < 2) return null;
+  const V = vecs.map(dequant); if (V.some((v) => !v) || V.some((v) => v.length !== V[0].length) || ys.some((y) => !Number.isInteger(y) || y < 0 || y >= K)) return null;
+  const n = V.length, D = V[0].length, mu = new Float64Array(D), sd = new Float64Array(D);
+  for (const v of V) for (let j = 0; j < D; j++) mu[j] += v[j] / n;
+  for (const v of V) for (let j = 0; j < D; j++) sd[j] += (v[j] - mu[j]) ** 2 / n;
+  for (let j = 0; j < D; j++) sd[j] = Math.sqrt(sd[j]) + 1e-6;
+  const rd = { K, D, mu, sd, ys: Int32Array.from(ys), X: V.map((v) => unit(v.map((x, j) => (x - mu[j]) / sd[j]))) };
+  return rd;
+}
+
+/** readerAnswer(rd, qv, k) → a distribution over K topics: the k nearest notes by cosine (standardised), each voting its similarity (below zero counts nothing); uniform when none is positive */
+function readerAnswer(rd, qv, k = NEIGHBOURS) {
+  const v = qv && qv.q ? dequant(qv) : qv;
+  if (!rd || !v || v.length !== rd.D) return null;
+  const x = unit(v.map((a, j) => (a - rd.mu[j]) / rd.sd[j])), sims = [];
+  for (let i = 0; i < rd.X.length; i++) { let s = 0; const w = rd.X[i]; for (let j = 0; j < rd.D; j++) s += w[j] * x[j]; sims.push([s, i]); }
+  sims.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const p = new Array(rd.K).fill(0); let tot = 0;
+  for (const [s, i] of sims.slice(0, k)) { const w = Math.max(0, s); p[rd.ys[i]] += w; tot += w; }
+  return tot > 0 ? p.map((a) => a / tot) : p.map(() => 1 / rd.K);
+}
+
+/** opsOf(tokens) → the multiply-adds of reading a text of `tokens` tokens through the first 3 layers of a roberta-large: 12·d² per token per layer, and the attention's T·d */
+function opsOf(tokens, layers = 3, d = DIM) {
+  const T = Math.max(0, Math.floor(tokens) || 0);
+  return layers * (12 * d * d * T + 2 * T * T * d);
+}
+return { OUT, DIM, NEIGHBOURS, MAXLEN, tail, withOutput, pool, quant, dequant, fitReader, readerAnswer, opsOf };
+})();
+
+// src/recall.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const RECALL = (() => {
+// recall.mjs — the weave's grounded recall: the user's own notes, searched, and an answer that is a real passage of them or an honest "I don't
+// have that". The retrieve → ground → quote-or-refuse turn of kar-grounded-chat's kernel (grounded.mjs: terms, BM25, coverage, rank, the quote
+// and refusal checks), ported here as pure functions with no model: the weave has no text generator, so its answer is EXTRACTIVE: the sentence
+// of the best note that covers the question, in quotation marks, with the note named. Whatever it quotes is checked by the same quotesGrounded
+// that checks a language model's answer in kar-grounded-chat.
+//   index = buildIndex(items)          once over the user's notes
+//   recall(index, items, topics, q)    → { refused, answer, quote, source, sources, missing, coverage }
+// Pure and total: hostile input (non-strings, getters, non-arrays) never throws.
+const STOP = new Set(('a an and are as at be but by do does did for from had has have how i if in into is it its me my of on or our so that the their them then there these they this to us was we were what when where which who why will with you your about can could would should tell said say any all not no yes ok read been being more most some than too very just also like get got let lets one two').split(/\s+/));
+const uniq = (a) => [...new Set(a)];
+const str = (x) => { try { return typeof x === 'string' ? x : x == null ? '' : String(x); } catch { return ''; } };
+const arr = (x) => (Array.isArray(x) ? x : []);
+const prop = (o, k) => { try { return o == null ? undefined : o[k]; } catch { return undefined; } };
+const norm = (s) => str(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const REFUSAL = "I don't have that in my memory.";
+const MIN_COVERAGE = 0.75;  // fixed on the development books, before the seal
+
+/** terms(text) → the content words of a text, lower-cased, plural s dropped, stop words and one or two letter fragments dropped */
+function terms(text) {
+  const out = [];
+  for (let w of str(text).toLowerCase().match(/[a-z0-9]+/g) || []) {
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+    if (w.length < 3 && !/^\d+$/.test(w)) continue;
+    if (STOP.has(w)) continue;
+    out.push(w);
+  }
+  return out;
+}
+
+/** buildIndex(docs) → a BM25 index over [{ text }] */
+function buildIndex(docs) {
+  const list = arr(docs), post = new Map(), len = new Array(list.length);
+  let total = 0;
+  list.forEach((d, i) => {
+    const t = terms(prop(d, 'text')); len[i] = t.length; total += t.length;
+    const tf = new Map(); for (const w of t) tf.set(w, (tf.get(w) || 0) + 1);
+    for (const [w, c] of tf) { if (!post.has(w)) post.set(w, []); post.get(w).push([i, c]); }
+  });
+  return { n: list.length, post, len, avg: total / (list.length || 1) };
+}
+
+/** search(index, query, n) → [{ i, score }] the n best documents by BM25 */
+function search(index, query, n = 20, { k1 = 1.2, b = 0.75 } = {}) {
+  if (!index || !(index.post instanceof Map)) return [];
+  const sc = new Map();
+  for (const w of uniq(terms(query))) {
+    const p = index.post.get(w); if (!p) continue;
+    const idf = Math.log(1 + (index.n - p.length + 0.5) / (p.length + 0.5));
+    for (const [i, c] of p) sc.set(i, (sc.get(i) || 0) + (idf * c) / (c + k1 * (1 - b + (b * index.len[i]) / index.avg)));
+  }
+  return [...sc.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, n).map(([i, score]) => ({ i, score }));
+}
+
+/** coverage(question, text) → the share of the question's distinct content terms that the text contains, 0..1 */
+function coverage(question, text) {
+  const q = uniq(terms(question)); if (!q.length) return 0;
+  const have = new Set(terms(text));
+  return q.filter((w) => have.has(w)).length / q.length;
+}
+
+/** missingTerms(question, chunks) → the question's terms that appear in none of the chunks: what the memory cannot support */
+function missingTerms(question, chunks) {
+  const have = new Set(); for (const c of arr(chunks)) for (const w of terms(prop(c, 'text'))) have.add(w);
+  return uniq(terms(question)).filter((w) => !have.has(w));
+}
+
+/** sentences(text) → the sentences of a text, whitespace collapsed (a sentence ends at . ! ? and the space after it) */
+function sentences(text) {
+  return str(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
+}
+
+/** bestQuote(text, question, max) → the stretch of the note that answers the question: the sentence (or two together) holding the most of the
+ *  question's terms, whole words, verbatim, at most max characters */
+function bestQuote(text, question, max = 320) {
+  const q = new Set(terms(question)), ss = sentences(text);
+  if (!ss.length) return '';
+  const hit = (s) => new Set(terms(s).filter((w) => q.has(w))).size;
+  let bi = 0, bh = -1;
+  ss.forEach((s, i) => { const h = hit(s); if (h > bh) { bh = h; bi = i; } });
+  let out = ss[bi];
+  if (out.length < max / 2 && bi + 1 < ss.length && out.length + 1 + ss[bi + 1].length <= max) out = out + ' ' + ss[bi + 1];
+  if (out.length > max) {
+    const low = out.toLowerCase(); let pos = -1;
+    for (const w of q) { const i = low.indexOf(w); if (i !== -1 && (pos === -1 || i < pos)) pos = i; }
+    let a = Math.max(0, pos - Math.floor(max / 4));
+    if (a > 0) { const sp = out.indexOf(' ', a); if (sp !== -1) a = sp + 1; }
+    let z = Math.min(out.length, a + max);
+    if (z < out.length) { const sp = out.lastIndexOf(' ', z); if (sp > a) z = sp; }
+    out = out.slice(a, z);
+  }
+  return out.replace(/["“”]/g, "'");
+}
+
+/** isRefusal(answer) → whether the answer says it does not have it */
+function isRefusal(answer) { return /\bi (do not|don't|dont) have (that|this|it|anything)\b[^.]*\bmemory\b/i.test(str(answer)); }
+
+/** quotesIn(answer) → the segments the answer puts in quotation marks, three words or longer */
+function quotesIn(answer) {
+  const out = [];
+  for (const m of str(answer).matchAll(/["“”]([^"“”\n]{1,400}?)["“”]/g)) if (norm(m[1]).split(' ').length >= 3) out.push(m[1]);
+  return out;
+}
+
+/** quotesGrounded(answer, chunks, question) → { ok, ungrounded }: every quotation in the answer must be verbatim in a chunk (or be the question's own words, or the refusal) */
+function quotesGrounded(answer, chunks, question) {
+  const hay = norm(arr(chunks).map((c) => str(prop(c, 'text'))).join(' ')), qn = norm(question), allow = [norm(REFUSAL), norm(REFUSAL.replace("don't", 'do not'))];
+  const bad = quotesIn(answer).filter((q) => { const n = norm(q); return !(hay.includes(n) || qn.includes(n) || allow.some((a) => a.includes(n))); });
+  return { ok: bad.length === 0, ungrounded: bad };
+}
+
+/** citesSource(answer, chunks) → whether the answer names a source: a tag [M1], or a source name of six letters or more */
+function citesSource(answer, chunks) {
+  const a = str(answer), an = norm(a);
+  if (/\[M\d+\]/.test(a)) return true;
+  return arr(chunks).some((c) => str(prop(c, 'source')).split(' · ').some((part) => { const s = norm(part); return s.length >= 6 && an.includes(s); }));
+}
+
+/** rank(question, cands, { n, minCoverage }) → the candidates [{ text, source, id, pos }] covering at least minCoverage of the question, most covering first (ties: the retriever's order), at most n, no duplicate text */
+function rank(question, cands, { n = 3, minCoverage = MIN_COVERAGE } = {}) {
+  const seen = new Set(), out = [];
+  arr(cands).forEach((c, pos) => {
+    const text = prop(c, 'text');
+    if (typeof text !== 'string' || !text.trim()) return;
+    const key = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (seen.has(key)) return; seen.add(key);
+    const cov = coverage(question, text);
+    if (cov >= minCoverage) out.push({ text, source: prop(c, 'source'), id: prop(c, 'id'), topic: prop(c, 'topic'), coverage: cov, pos });
+  });
+  out.sort((a, b) => b.coverage - a.coverage || a.pos - b.pos);
+  return out.slice(0, Math.max(0, Number(n) || 0));
+}
+
+/** recall(index, items, topics, question, opts) → the turn: retrieve (BM25 over the notes), rank by how much of the question each note covers, then either
+ *  quote the best note and name it, or refuse. items[i] is the note the index's document i was built from. */
+function recall(index, items, topics, question, { n = 3, minCoverage = MIN_COVERAGE, pool = 20 } = {}) {
+  const its = arr(items), q = str(question);
+  const hits = search(index, q, pool).map(({ i }) => its[i]).filter((it) => it && typeof prop(it, 'text') === 'string');
+  const name = (it) => str(arr(topics)[prop(it, 'topic')]) || 'your notes';
+  const cands = hits.map((it) => ({ text: it.text, id: it.id, topic: it.topic, source: `${name(it)} · note ${it.id}` }));
+  const top = rank(q, cands, { n, minCoverage });
+  const missing = missingTerms(q, top);
+  if (!top.length) {
+    const near = hits[0];
+    const nearest = near ? ` The nearest note is ${name(near)} (note ${near.id}), which holds ${Math.round(100 * coverage(q, near.text))}% of the words you used.` : '';
+    return { refused: true, answer: REFUSAL + nearest, quote: null, source: null, sources: [], missing: uniq(terms(q)), coverage: near ? coverage(q, near.text) : 0 };
+  }
+  const b = top[0], quote = bestQuote(b.text, q), also = top.slice(1).map((x) => x.source);
+  const answer = `From your notes, ${b.source}: "${quote}"` + (also.length ? ` Also in: ${also.join('; ')}.` : '');
+  return { refused: false, answer, quote, source: { id: b.id, topic: b.topic, name: name(b), label: b.source }, sources: top.map((x) => ({ id: x.id, topic: x.topic, coverage: x.coverage })), missing, coverage: b.coverage };
+}
+
+/** verdict(res, items, question) → the check on a recall turn: refused, cited, quotesOk, and whether the quote sits verbatim inside the note it names */
+function verdict(res, items, question) {
+  const its = arr(items), r = res || {}, chunks = arr(r.sources).map((s) => { const it = its.find((x) => x && x.id === s.id); return { text: it ? it.text : '', source: `${str(r.source && r.source.name)} · note ${s.id}` }; });
+  const g = quotesGrounded(r.answer, chunks, question), named = r.source ? its.find((x) => x && x.id === r.source.id) : null;
+  return { refused: isRefusal(r.answer), cited: citesSource(r.answer, chunks), quotesOk: g.ok, ungrounded: g.ungrounded, inNamedNote: !!(named && r.quote && norm(named.text).includes(norm(r.quote))) };
+}
+return { REFUSAL, MIN_COVERAGE, terms, buildIndex, search, coverage, missingTerms, sentences, bestQuote, isRefusal, quotesIn, quotesGrounded, citesSource, rank, recall, verdict };
+})();
+
+// src/fastmem.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const FASTMEM = (() => {
+// fastmem.mjs — the same memory layer as live-weights' gated kernel (vendor/organs/live-weights/fused.mjs), worked out faster. Two changes, no change
+// of arithmetic:
+//   1 the projections of the last S characters (k, v, q and the three gates) depend only on WHICH character sits in which slot, never on the fast
+//     weights, so they are looked up in tables built once per model (E·K_s, E·V_s, E·Q_s, E·G_s for every character and slot) instead of worked
+//     out from scratch every step: about half of every step's multiply-adds
+//   2 the loops run along the rows the fast weights are stored in (the gated kernel strides down columns), so every pass reads memory in order
+// It is held to the gated kernel: agree(model) runs both over the same characters and compares every logit and the whole carried state; the page
+// does that when it loads and runs the gated kernel instead if they differ by more than TOL. A runner has the gated runner's surface:
+//   step(token, want) → logits | null, snapshot() → { M1, M2, S1, S2, hist, filled, recent }
+// Pure: no DOM, no I/O. Total: a bad model or token yields null, never an exception.
+const { runner: gated } = LW_FUSED;
+
+const TOL = 1e-3;   // the largest difference of a logit (or a carried number) from the gated kernel that the page accepts
+
+/** tables(model) → the per-character projections for a ttt/frozen model: PK, PV, PQ [S][V*d], PG [3][S][V]; null for any other model */
+function tables(model) {
+  const { kind, cfg, P } = model || {};
+  if (!cfg || (kind !== 'ttt' && kind !== 'frozen')) return null;
+  // the parameters as the gated kernel reads them (Float32): a model saved and loaded again gives the same tables to the bit
+  const { d, S, V } = cfg, f32 = (k) => Float32Array.from(P[k].v), E = f32('E'), out = { PK: [], PV: [], PQ: [], PG: [[], [], []] };
+  const proj = (W) => { const o = new Float32Array(V * d); for (let tok = 0; tok < V; tok++) for (let i = 0; i < d; i++) { const x = E[tok * d + i]; if (x !== 0) for (let j = 0; j < d; j++) o[tok * d + j] += x * W[i * d + j]; } return o; };
+  for (let s = 0; s < S; s++) { out.PK.push(proj(f32('K' + s))); out.PV.push(proj(f32('V' + s))); out.PQ.push(proj(f32('Q' + s))); }
+  ['eta', 'alpha', 'beta'].forEach((g, gi) => { for (let s = 0; s < S; s++) { const w = f32('G_' + g + s), o = new Float32Array(V); for (let tok = 0; tok < V; tok++) { let a = 0; for (let i = 0; i < d; i++) a += E[tok * d + i] * w[i]; o[tok] = a; } out.PG[gi].push(o); } });
+  return out;
+}
+const cache = new WeakMap();
+// keyed by the model's parameters, which a frozen copy of the model shares: the tables are built once however many runners read from them
+const tablesOf = (model) => { const P = model && model.P; if (!P || (model.kind !== 'ttt' && model.kind !== 'frozen')) return null; let t = cache.get(P); if (!t) { t = tables(model); if (t) cache.set(P, t); } return t; };
+
+/** fastRunner(model, opt) → the runner, or null for a model the tables do not cover. opt.from: a snapshot to continue from. */
+function fastRunner(model, opt = {}) {
+  try {
+    const T = tablesOf(model);
+    if (!T) return null;
+    const { kind, cfg, P } = model, { d, h, S, V } = cfg, ttt = kind === 'ttt', from = opt.from || null;
+    const E = Float32Array.from(P.E.v), Hh = Float32Array.from(P.H.v), hb = Float32Array.from(P.hb.v);
+    const M1 = Float32Array.from(P.W1.v), M2 = Float32Array.from(P.W2.v), S1 = new Float32Array(d * h), S2 = new Float32Array(h * d);
+    const hist = Array.from({ length: S }, () => new Float32Array(d)), recent = new Int32Array(S).fill(-1);
+    let filled = 0;
+    if (from) { M1.set(from.M1); M2.set(from.M2); S1.set(from.S1); S2.set(from.S2); for (let s = 0; s < S; s++) hist[s].set(from.hist.subarray(s * d, s * d + d)); filled = from.filled; if (from.recent) recent.set(from.recent); }
+    const gb = ['eta', 'alpha', 'beta'].map((g) => P['g_' + g].v[0]);
+    const k = new Float64Array(d), v = new Float64Array(d), q = new Float64Array(d), pr = new Float64Array(d), dp = new Float64Array(d), act = new Float64Array(h), dh = new Float64Array(h), z = new Float64Array(d), logits = new Float32Array(V);
+    // the slot s holds character recent[s]; a slot whose character is not known (a snapshot made without it) is projected from its stored embedding
+    const slow = (W, s, out) => { const x = hist[s]; for (let i = 0; i < d; i++) { const xi = x[i]; for (let j = 0; j < d; j++) out[j] += xi * W[i * d + j]; } };
+    const slowG = (name, s) => { const w = P[name].v, x = hist[s]; let a = 0; for (let i = 0; i < d; i++) a += x[i] * w[i]; return a; };
+    const mix = (tab, name, out) => {
+      out.fill(0);
+      for (let s = 0; s < filled; s++) { const tok = recent[s]; if (tok >= 0) { const o = tok * d, p = tab[s]; for (let j = 0; j < d; j++) out[j] += p[o + j]; } else slow(P[name + s].v, s, out); }
+    };
+    const gate = (gi, name) => { let a = gb[gi]; for (let s = 0; s < filled; s++) a += recent[s] >= 0 ? T.PG[gi][s][recent[s]] : slowG(name + s, s); return 1 / (1 + Math.exp(-a)); };
+    const unit = (x) => { let s = 1e-6; for (let i = 0; i < d; i++) s += x[i] * x[i]; s = Math.sqrt(s); for (let i = 0; i < d; i++) x[i] /= s; };
+    // out = tanh(x·M1)·M2, leaving tanh(x·M1) in the first of the two vectors
+    const readM1 = (x, into) => { into.fill(0); for (let i = 0; i < d; i++) { const xi = x[i], o = i * h; for (let j = 0; j < h; j++) into[j] += xi * M1[o + j]; } for (let j = 0; j < h; j++) into[j] = Math.tanh(into[j]); };
+    const readM2 = (a, out) => { out.fill(0); for (let i = 0; i < h; i++) { const ai = a[i], o = i * d; for (let j = 0; j < d; j++) out[j] += ai * M2[o + j]; } };
+    const act2 = new Float64Array(h);
+    let n = 0;
+    const step = (tok, want) => {
+      if (!(Number.isInteger(tok) && tok >= 0 && tok < V)) throw new Error('token');
+      const last = hist.pop(); last.set(E.subarray(tok * d, tok * d + d)); hist.unshift(last); filled = Math.min(S, filled + 1); recent.copyWithin(1, 0); recent[0] = tok;
+      mix(T.PQ, 'Q', q); unit(q);
+      if (ttt) {
+        mix(T.PK, 'K', k); mix(T.PV, 'V', v); unit(k);
+        const eta = cfg.etaMax * gate(0, 'G_eta'), keep = 1 - cfg.alphaMax * gate(1, 'G_alpha'), beta = gate(2, 'G_beta');
+        readM1(k, act); readM2(act, pr);
+        for (let j = 0; j < d; j++) dp[j] = 2 * (pr[j] - v[j]);
+        // one pass over M2: the gradient reaching each hidden unit (from the weights as they were), then the momentum step and the forgetting
+        for (let i = 0; i < h; i++) {
+          const a = eta * act[i], o = i * d; let g = 0;
+          for (let j = 0; j < d; j++) { const x = o + j, old = M2[x]; g += old * dp[j]; const sv = beta * S2[x] - a * dp[j]; S2[x] = sv; M2[x] = keep * old + sv; }
+          dh[i] = g * (1 - act[i] * act[i]);
+        }
+        // one pass over M1: the same step, and the read of the question's vector through the new weights
+        act2.fill(0);
+        for (let i = 0; i < d; i++) {
+          const a = eta * k[i], qi = q[i], o = i * h;
+          for (let j = 0; j < h; j++) { const x = o + j, sv = beta * S1[x] - a * dh[j]; S1[x] = sv; const nm = keep * M1[x] + sv; M1[x] = nm; act2[j] += qi * nm; }
+        }
+        n++;
+        if (!want) return null;
+        for (let j = 0; j < h; j++) act2[j] = Math.tanh(act2[j]);
+        readM2(act2, pr);
+      } else {
+        n++;
+        if (!want) return null;
+        readM1(q, act2); readM2(act2, pr);
+      }
+      const h0 = hist[0]; for (let j = 0; j < d; j++) z[j] = pr[j] + h0[j];
+      for (let j = 0; j < V; j++) logits[j] = hb[j];
+      for (let i = 0; i < d; i++) { const zi = z[i], o = i * V; for (let j = 0; j < V; j++) logits[j] += zi * Hh[o + j]; }
+      return logits;
+    };
+    const snapshot = () => { const hs = new Float32Array(S * d); for (let s = 0; s < S; s++) hs.set(hist[s], s * d); return { M1: Float32Array.from(M1), M2: Float32Array.from(M2), S1: Float32Array.from(S1), S2: Float32Array.from(S2), hist: hs, filled, recent: Int32Array.from(recent) }; };
+    return { kind, step: (tok, want) => { try { return step(tok, want); } catch { return null; } }, snapshot, count: () => n };
+  } catch { return null; }
+}
+
+/** engineOf(name) → the runner function for an engine name: 'fast' (this file) or 'gated' (the vendored kernel) */
+const engineOf = (name) => (name === 'gated' ? gated : (model, opt) => fastRunner(model, opt) || gated(model, opt));
+
+/** agree(model, ids, tol) → { ok, logit, state }: the gated kernel and the fast runner read the same characters (ids, scored after each) and the largest difference of any logit and of any carried number is compared with tol (TOL) */
+function agree(model, ids, tol = TOL) {
+  try {
+    const a = gated(model, { f32: true }), b = fastRunner(model, {});
+    if (!a || !b || !Array.isArray(ids) && !ArrayBuffer.isView(ids)) return { ok: false, logit: Infinity, state: Infinity };
+    let logit = 0;
+    for (let t = 0; t < ids.length; t++) {
+      const x = a.step(ids[t], true), y = b.step(ids[t], true);
+      if (!x || !y) return { ok: false, logit: Infinity, state: Infinity };
+      for (let j = 0; j < x.length; j++) logit = Math.max(logit, Math.abs(x[j] - y[j]));
+    }
+    const sa = a.snapshot(), sb = b.snapshot();
+    let state = 0;
+    for (const f of ['M1', 'M2', 'S1', 'S2', 'hist']) for (let i = 0; i < sa[f].length; i++) state = Math.max(state, Math.abs(sa[f][i] - sb[f][i]));
+    return { ok: logit <= tol && state <= tol && sa.filled === sb.filled, logit, state };
+  } catch { return { ok: false, logit: Infinity, state: Infinity }; }
+}
+return { TOL, tables, fastRunner, engineOf, agree };
+})();
+
+// src/gpucheck.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const GPUCHECK = (() => {
+// gpucheck.mjs — the memory on the GPU, held to the memory on the CPU. The page runs the fast-weight layer's reading on WebGPU (live-weights' kernel,
+// vendored, with its fast weights in storage buffers, not workgroup memory: the weave's layer is 4 × 64 × 128 numbers, 128 KB) and, on every load,
+// reads the same characters on the CPU and compares them. This file is the comparison and the choice, pure arithmetic over what the two paths gave:
+//   tokens(text)             the characters of a text as the memory reads them (the same ids memory.mjs reads)
+//   compare(cpu, gpu, tol)   { ok, loss, state }: the largest difference of any character's loss and of any number of the carried state
+//   choose(check, ms)        which engine the memory reads with: the GPU only if it agrees AND is faster
+// Pure and total: a bad input is "not ok", never an exception.
+const { encode } = LW_TASKS;
+const { reading } = TEXT;
+
+const TOL = 2e-3;   // the largest difference the page accepts between the GPU's numbers and the CPU's (both are 32-bit float; they sum in a different order)
+
+/** tokens(text) → the ids the memory reads for a note: its reading form and a newline */
+const tokens = (text) => encode(reading(text) + '\n');
+
+const num = (x) => typeof x === 'number' && Number.isFinite(x);
+/** compare(cpu, gpu, tol) → { ok, loss, state }. cpu and gpu: { loss: per-character losses (nats), state: { M1, M2, S1, S2 } }. */
+function compare(cpu, gpu, tol = TOL) {
+  const bad = { ok: false, loss: Infinity, state: Infinity };
+  if (!cpu || !gpu || !cpu.loss || !gpu.loss || cpu.loss.length !== gpu.loss.length || !cpu.loss.length || !cpu.state || !gpu.state) return bad;
+  let loss = 0, state = 0;
+  for (let i = 0; i < cpu.loss.length; i++) { const d = Math.abs(cpu.loss[i] - gpu.loss[i]); if (!num(d)) return bad; if (d > loss) loss = d; }
+  for (const f of ['M1', 'M2', 'S1', 'S2']) {
+    const a = cpu.state[f], b = gpu.state[f];
+    if (!a || !b || a.length !== b.length) return bad;
+    for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (!num(d)) return bad; if (d > state) state = d; }
+  }
+  return { ok: loss <= tol && state <= tol, loss, state };
+}
+
+/** choose(check, ms) → 'gpu' or 'cpu': the GPU when the comparison passed and the GPU read the test text in less time than the CPU did; ms: { cpu, gpu } */
+function choose(check, ms) {
+  return check && check.ok && ms && num(ms.cpu) && num(ms.gpu) && ms.gpu < ms.cpu ? 'gpu' : 'cpu';
+}
+return { TOL, tokens, compare, choose };
 })();
 
 // src/memory.mjs, inlined byte for byte (imports read the scopes above; export removed)
@@ -4085,14 +4573,15 @@ const MEMORY = (() => {
 // own turn discipline. A memory is one fast state (the layer's rewritten weights, their momentum, the last few characters) that is
 // carried from turn to turn: reading a turn rewrites it; asking about a text reads a COPY and leaves it as it was.
 // Pure and total: a bad input yields null, never an exception.
-const { runner } = LW_FUSED;
+const { engineOf } = FASTMEM;
 const { encode } = LW_TASKS;
 const { reading } = TEXT;
 const { enc, dec } = CODEC;
 
-/** newMemory(model) → an empty memory over a live-weights text model (kind 'ttt'), or null */
-function newMemory(model) {
-  return model && model.kind === 'ttt' && model.cfg ? { model, snap: null, chars: 0, turns: 0 } : null;
+/** newMemory(model, engine) → an empty memory over a live-weights text model (kind 'ttt'), or null. engine: 'fast' (fastmem.mjs, the default) or
+ *  'gated' (the vendored kernel itself); the page holds the fast one to the gated one when it loads and falls back to it if they differ. */
+function newMemory(model, engine = 'fast') {
+  return model && model.kind === 'ttt' && model.cfg ? { model, snap: null, chars: 0, turns: 0, engine: engine === 'gated' ? 'gated' : 'fast' } : null;
 }
 
 // the cross-entropy, in nats, of target tg under logits lg
@@ -4123,7 +4612,7 @@ const form = (text) => encode(reading(text) + '\n');
 function read(mem, text) {
   const ids = form(text);
   if (!mem || !ids || ids.length < 2) return null;
-  const r = runner(mem.model, { f32: true, from: mem.snap || undefined });
+  const r = engineOf(mem.engine)(mem.model, { f32: true, from: mem.snap || undefined });
   if (!r) return null;
   const w = walk(r, ids);
   mem.snap = r.snapshot(); mem.chars += ids.length; mem.turns += 1;
@@ -4136,7 +4625,7 @@ function read(mem, text) {
 function probe(mem, text, mode) {
   const ids = form(text);
   if (!mem || !ids || ids.length < 2 || !['carried', 'fresh', 'frozen'].includes(mode)) return null;
-  const r = runner({ ...mem.model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? mem.snap || undefined : undefined });
+  const r = engineOf(mem.engine)({ ...mem.model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? mem.snap || undefined : undefined });
   if (!r) return null;
   const w = walk(r, ids);
   return { bits: w.nats / w.n / BITS, n: w.n, right: w.right };
@@ -4159,8 +4648,8 @@ function toJSON(mem) {
 }
 
 /** fromJSON(model, j) → the memory over `model` carrying the state j, or null */
-function fromJSON(model, j) {
-  const mem = newMemory(model);
+function fromJSON(model, j, engine = 'fast') {
+  const mem = newMemory(model, engine);
   if (!mem || !j || typeof j !== 'object') return null;
   mem.chars = j.chars | 0; mem.turns = j.turns | 0;
   const s = j.snap;
@@ -4289,9 +4778,14 @@ const MIND = (() => {
 //   PLANNER  (world-engine)   respond: the mind looks at its own memory state, imagines which notes to read before it answers, reads
 //                             them, looks again, and answers when the plan says answer
 //   TONGUE, ALIGNMENT         peer.mjs: a second node, one rotation, a private cube code
+//   READER   (vertex 7)       v7: when the router escalates, the question is read by femto-cube's vertex 7 (an int8 roberta-large the page loads on
+//                             demand) and answered by the notes it is nearest to in that reader's space; it knows English the notes do not teach
+//   RECALL   (grounded chat)  recall.mjs: the notes searched, the best one quoted and named, or an honest refusal; the turn writes what it recalled into the memory
 // A mind is plain data plus these functions. Pure and deterministic: the same corpus, model and seed give the same mind.
 const { newMemory, read: memRead, probe, familiarity } = MEMORY;
-const { newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, bigAnswer, vote, neighbours, feats, D, H } = TINY;
+const { newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, bigAnswer, blend, fromProbs, vote, neighbours, feats, D, H } = TINY;
+const { fitReader, readerAnswer, opsOf } = V7;
+const { buildIndex, recall } = RECALL;
 const { baseline, observe, threshold } = FC_COORD;
 const { G, ANSWER, K: ZK, SPENT, DONE, startState, goalFor, newWorld, trainWorld, choose, imagine } = PLAN;
 const { lcg } = TINY;
@@ -4330,8 +4824,8 @@ function groupTopics(items, K, nGroups, seed) {
 }
 
 /** newMind({ model, topics, items, seed }) → a mind over the user's backlog: nothing read yet, a tiny node that knows nothing, no world model */
-function newMind({ model, topics, items, seed = 1 }) {
-  const K = topics.length, memory = newMemory(model);
+function newMind({ model, topics, items, seed = 1, engine = 'fast' }) {
+  const K = topics.length, memory = newMemory(model, engine);
   if (!memory || K < 2) return null;
   for (const it of items) it.idx = feats(it.text);
   const groupOf = groupTopics(items, K, G, seed), nGroups = Math.max(...groupOf) + 1;
@@ -4339,13 +4833,13 @@ function newMind({ model, topics, items, seed = 1 }) {
   return {
     seed, K, topics, items, groupOf, nGroups, probes, mem: memory, shared: { fresh: new Map() },
     readIds: [], spent: 0, tiny: newTiny(K), big: null, world: null,
-    coord: baseline(COORD.prior), asked: 0, escalated: 0,
+    coord: baseline(COORD.prior), asked: 0, escalated: 0, v7: null,
   };
 }
 
 /** cold(mind) → the same corpus, model and probes, with an empty memory and nothing read (what the planner practises on) */
 function cold(mind) {
-  return { ...mind, mem: newMemory(mind.mem.model), readIds: [], spent: 0, tiny: newTiny(mind.K), big: null, coord: baseline(COORD.prior), asked: 0, escalated: 0 };
+  return { ...mind, mem: newMemory(mind.mem.model, mind.mem.engine), readIds: [], spent: 0, tiny: newTiny(mind.K), big: null, coord: baseline(COORD.prior), asked: 0, escalated: 0, v7: mind.v7 ? { vecs: mind.v7.vecs, qs: mind.v7.qs, rd: null, rdN: 0 } : null };
 }
 
 const unread = (mind, g) => { const done = new Set(mind.readIds); return mind.items.filter((it) => mind.groupOf[it.topic] === g && !done.has(it.id)); };
@@ -4361,7 +4855,7 @@ function nextChunk(mind, g) {
 /** learn(mind) → the tiny node trains on everything read so far (two AdaGrad passes) and the big node is dropped, to be built again on demand */
 function learn(mind) {
   fitRows(mind.tiny, rowsOf(readItemsOf(mind)), 2, mind.seed + mind.readIds.length);
-  mind.big = null;
+  mind.big = null; if (mind.v7) mind.v7.rd = null;
   return mind;
 }
 
@@ -4370,6 +4864,19 @@ function readItems(mind, items, doLearn = true) {
   let bits = 0, n = 0;
   for (const it of items) {
     const r = memRead(mind.mem, it.text);
+    if (r) { bits += r.bits * r.n; n += r.n; }
+    mind.readIds.push(it.id); mind.spent += it.text.length;
+  }
+  if (doLearn && items.length) learn(mind);
+  return { bits: n ? bits / n : 0, n };
+}
+
+/** readItemsWith(mind, items, doLearn, reader) → readItems with the memory read by reader(mem, text) → { bits, n } | null, which may be async: the page
+ *  reads on the GPU through this. Same bookkeeping, same result shape. */
+async function readItemsWith(mind, items, doLearn, reader) {
+  let bits = 0, n = 0;
+  for (const it of items) {
+    const r = await reader(mind.mem, it.text);
     if (r) { bits += r.bits * r.n; n += r.n; }
     mind.readIds.push(it.id); mind.spent += it.text.length;
   }
@@ -4453,8 +4960,41 @@ async function decide(mind, question, key) {
 // ---- ask: the tiny node, the entropy gate, the big node -----------------------------------------------------------------------
 /** ops(mind, text) → multiply-adds the two nodes spend on a text */
 function ops(mind, text) {
-  const nb = feats(text).length, nread = mind.readIds.length;
-  return { tiny: nb * mind.K + mind.K, big: nb * H + H * mind.K + nread * nb };
+  const nb = feats(text).length, nread = mind.readIds.length, q = mind.v7 && mind.v7.qs.get(text);
+  const own = nb * H + H * mind.K + nread * nb;
+  return { tiny: nb * mind.K + mind.K, big: own + (q ? opsOf(q.T || Math.ceil(String(text).length / 4)) : 0) };
+}
+
+// ---- vertex 7: the reader the router escalates to ---------------------------------------------------------------------------------
+/** attachV7(mind, vecs) → the mind holds vertex 7's vectors for notes: vecs is a Map of note id → { q: Int8Array, s } (a note's reading by vertex 7) */
+function attachV7(mind, vecs) {
+  if (!mind || !(vecs instanceof Map)) return null;
+  mind.v7 = mind.v7 || { vecs: new Map(), qs: new Map(), rd: null, rdN: 0 };
+  for (const [id, v] of vecs) mind.v7.vecs.set(id, v);
+  mind.v7.rd = null;
+  return mind;
+}
+/** setQuestionV7(mind, text, v) → vertex 7's reading of a question, kept so that asking is exact and a saved mind answers the same */
+function setQuestionV7(mind, text, v) {
+  if (!mind || !mind.v7 || !v || !v.q) return null;
+  mind.v7.qs.set(String(text), v);
+  return mind;
+}
+/** v7Ready(mind) → how many of the notes the mind has read vertex 7 has read too */
+function v7Ready(mind) {
+  if (!mind || !mind.v7) return 0;
+  const done = new Set(mind.readIds); let n = 0;
+  for (const id of done) if (mind.v7.vecs.has(id)) n++;
+  return n;
+}
+// vertex 7's vote on a question: the read notes (those it has read) nearest to the question in its space; null without the reading of the question
+function v7Probs(mind, rd, text) {
+  const v = mind.v7, qv = v && v.qs.get(text);
+  if (!qv) return null;
+  const have = rd.filter((it) => v.vecs.has(it.id));
+  if (have.length < 2 * mind.K) return null;
+  if (!v.rd || v.rdN !== have.length) { v.rd = fitReader(have.map((it) => v.vecs.get(it.id)), have.map((it) => it.topic), mind.K); v.rdN = have.length; }
+  return v.rd && readerAnswer(v.rd, qv);
 }
 /** ask(mind, text, { force }) → the mind's answer: the topic, how sure, whether the big node was called, and the notes it leaned on.
  *  The coordinator folds this question's entropy into its baseline AFTER deciding (no label is read). force: 'tiny' | 'big' skips the gate. */
@@ -4468,10 +5008,13 @@ function ask(mind, text, { force } = {}) {
   let a = t, big = null;
   if (route) {
     if (!mind.big) mind.big = fitHidden(rowsOf(rd), mind.K, mind.seed + 99);
-    big = bigAnswer(mind.big && mind.big.model, rd, text, mind.K); a = big;
+    big = bigAnswer(mind.big && mind.big.model, rd, text, mind.K);
+    const pv = v7Probs(mind, rd, text), vr = pv && fromProbs(pv), mixed = vr && blend(big, vr);
+    if (mixed) big = { ...mixed, v7: { topic: vr.top, p: vr.p } };
+    a = big;
     if (!force) mind.escalated++;
   }
-  return { topic: a.top, p: a.p, h: a.h, thr, escalated: route, tiny: { topic: t.top, p: t.p, h: t.h }, big: big && { topic: big.top, p: big.p, h: big.h }, ops: ops(mind, text), notes: neighbours(rd, text, 3).map((x) => x.item.id) };
+  return { topic: a.top, p: a.p, h: a.h, thr, escalated: route, tiny: { topic: t.top, p: t.p, h: t.h }, big: big && { topic: big.top, p: big.p, h: big.h, v7: big.v7 || null }, ops: ops(mind, text), notes: neighbours(rd, text, 3).map((x) => x.item.id) };
 }
 
 // ---- respond: plan, read, look again, answer ----------------------------------------------------------------------------------
@@ -4489,7 +5032,23 @@ async function respond(mind, question, { key = 1, onStep, decideFn = decide } = 
   }
   return { answer: ask(mind, question), trace };
 }
-return { READ_CHARS, SPENT_SCALE, PROBE_CHARS, MAX_STEPS, COORD, groupTopics, newMind, cold, nextChunk, learn, readItems, readAll, fams, ready, stateOf, relevance, practise, decide, ops, ask, respond, imagine, ZK };
+
+// ---- turn: one grounded turn that recalls and learns ---------------------------------------------------------------------------------
+/** recallIndex(mind) → the BM25 index over every note the user loaded (read or not), built once: recalling a note needs no reading */
+function recallIndex(mind) {
+  if (!mind.rx || mind.rx.n !== mind.items.length) mind.rx = buildIndex(mind.items);
+  return mind.rx;
+}
+/** turn(mind, question, opts) → the whole turn: the planner reads what it needs, the question is filed (tiny node, escalated to vertex 7 when unsure), the
+ *  notes are searched and the best one quoted and named (or the mind says it does not have it), and the memory then READS the question and the note it
+ *  recalled, so the next turn starts from a memory that has this one in it. */
+async function turn(mind, question, opts = {}) {
+  const r = await respond(mind, question, opts), g = recall(recallIndex(mind), mind.items, mind.topics, question, opts.recall);
+  const note = g.source ? mind.items.find((x) => x.id === g.source.id) : null, wrote = [];
+  for (const t of [question, note && note.text]) if (t) { const x = memRead(mind.mem, t); if (x) wrote.push({ chars: x.n, bits: x.bits }); }
+  return { ...r, recall: g, wrote };
+}
+return { READ_CHARS, SPENT_SCALE, PROBE_CHARS, MAX_STEPS, COORD, groupTopics, newMind, cold, nextChunk, learn, readItems, readItemsWith, readAll, fams, ready, stateOf, relevance, practise, decide, ops, attachV7, setQuestionV7, v7Ready, ask, respond, recallIndex, turn, imagine, ZK };
 })();
 
 // src/peer.mjs, inlined byte for byte (imports read the scopes above; export removed)
@@ -4620,7 +5179,7 @@ const TTT = LW_TTT;
 const { unpack } = FC_FEMTO;
 const { sha256, hex } = SHA;
 const { enc, dec } = CODEC;
-const { newMind } = MIND;
+const { newMind, attachV7, setQuestionV7 } = MIND;
 const { toJSON: memToJSON, fromJSON: memFromJSON } = MEMORY;
 const { toJSON: worldToJSON, fromJSON: worldFromJSON } = PLAN;
 
@@ -4637,6 +5196,8 @@ function toBundle(mind, extras = {}) {
     big: mind.big && { bytes: enc(mind.big.bytes) }, coord: { ...mind.coord }, asked: mind.asked, escalated: mind.escalated,
     world: mind.world && worldToJSON(mind.world), tongue: extras.tongue || null, peer: extras.peer || null,
   };
+  // vertex 7's readings (int8 and a scale per note, per question): only when the mind has them, so a mind without vertex 7 keeps the bytes it always had
+  if (mind.v7) body.v7 = { notes: [...mind.v7.vecs].map(([id, v]) => [id, v.s, enc(v.q)]), questions: [...mind.v7.qs].map(([text, v]) => [text, v.s, v.T || 0, enc(v.q)]) };
   return { ...body, sha256: digest(body) };
 }
 
@@ -4669,6 +5230,12 @@ function load(b) {
   mind.readIds = b.readIds.slice(); mind.spent = b.spent; mind.coord = { ...b.coord }; mind.asked = b.asked; mind.escalated = b.escalated;
   if (b.big) { const bytes = dec(b.big.bytes, Uint8Array), m = bytes && unpack(bytes); if (!m) return null; mind.big = { model: m, bytes }; }
   if (b.world) { mind.world = worldFromJSON(b.world); if (!mind.world) return null; }
+  if (b.v7) {
+    const vecs = new Map();
+    for (const [id, sc, q] of b.v7.notes) { const a = dec(q, Int8Array); if (!a || !(sc > 0)) return null; vecs.set(id, { q: a, s: sc }); }
+    attachV7(mind, vecs);
+    for (const [text, sc, T, q] of b.v7.questions) { const a = dec(q, Int8Array); if (!a || !(sc > 0)) return null; setQuestionV7(mind, text, { q: a, s: sc, T }); }
+  }
   return { mind, tongue: b.tongue, peer: b.peer };
 }
 return { FORMAT, toBundle, fromBundle };
@@ -4677,8 +5244,8 @@ return { FORMAT, toBundle, fromBundle };
 // the command line of the offline runner (everything above it is the kernels, inlined)
 import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2), flag = (k) => args.includes(k), val = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
-const file = args.find((x) => !x.startsWith('--') && x !== val('--ask') && x !== val('--read') && x !== val('--export') && x !== val('--force') && x !== val('--respond'));
-if (!file) { console.error('usage: node weave-runner.mjs mind.json [--ask "text" [--force tiny|big]] [--respond "text"] [--read notes.txt] [--export out.json] [--json]'); process.exit(2); }
+const file = args.find((x) => !x.startsWith('--') && x !== val('--ask') && x !== val('--read') && x !== val('--export') && x !== val('--force') && x !== val('--respond') && x !== val('--recall'));
+if (!file) { console.error('usage: node weave-runner.mjs mind.json [--ask "text" [--force tiny|big]] [--respond "text"] [--recall "question"] [--read notes.txt] [--export out.json] [--json]'); process.exit(2); }
 const loaded = BUNDLE.fromBundle(JSON.parse(readFileSync(file, 'utf8')));
 if (!loaded) { console.error('that file is not a whole weave mind (wrong format, or a byte changed)'); process.exit(1); }
 const mind = loaded.mind, J = flag('--json'), say = (o, human) => console.log(J ? JSON.stringify(o) : human);
@@ -4693,6 +5260,10 @@ if (val('--read')) {
 if (val('--ask')) {
   const o = MIND.ask(mind, val('--ask'), val('--force') ? { force: val('--force') } : {});
   if (!o) say(null, 'the mind has read nothing yet'); else say({ topic: o.topic, p: o.p, h: o.h, escalated: o.escalated }, `${mind.topics[o.topic]} · ${(100 * o.p).toFixed(0)}% sure · ${o.escalated ? 'the big node answered' : 'the tiny node answered'}`);
+}
+if (val('--recall')) {
+  const g = RECALL.recall(MIND.recallIndex(mind), mind.items, mind.topics, val('--recall'));
+  say({ refused: g.refused, answer: g.answer, source: g.source }, g.answer);
 }
 if (val('--respond')) {
   const r = await MIND.respond(mind, val('--respond'), {});

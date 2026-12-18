@@ -17,6 +17,10 @@ export const GATED = [
   ['src/mind.mjs', ['test/mind.test.mjs']],
   ['src/peer.mjs', ['test/peer.test.mjs']],
   ['src/bundle.mjs', ['test/bundle.test.mjs']],
+  ['src/v7.mjs', ['test/v7.test.mjs']],
+  ['src/recall.mjs', ['test/recall.test.mjs']],
+  ['src/fastmem.mjs', ['test/fastmem.test.mjs']],
+  ['src/gpucheck.mjs', ['test/gpucheck.test.mjs']],
   ['genome/cell.mjs', ['test/genome.test.mjs']],
 ];
 export const NOTHING_TO_MUTATE = {

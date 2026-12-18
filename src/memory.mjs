@@ -2,14 +2,15 @@
 // own turn discipline. A memory is one fast state (the layer's rewritten weights, their momentum, the last few characters) that is
 // carried from turn to turn: reading a turn rewrites it; asking about a text reads a COPY and leaves it as it was.
 // Pure and total: a bad input yields null, never an exception.
-import { runner } from '../vendor/organs/live-weights/fused.mjs';
+import { engineOf } from './fastmem.mjs';
 import { encode } from '../vendor/organs/live-weights/tasks.mjs';
 import { reading } from './text.mjs';
 import { enc, dec } from './codec.mjs';
 
-/** newMemory(model) → an empty memory over a live-weights text model (kind 'ttt'), or null */
-export function newMemory(model) {
-  return model && model.kind === 'ttt' && model.cfg ? { model, snap: null, chars: 0, turns: 0 } : null;
+/** newMemory(model, engine) → an empty memory over a live-weights text model (kind 'ttt'), or null. engine: 'fast' (fastmem.mjs, the default) or
+ *  'gated' (the vendored kernel itself); the page holds the fast one to the gated one when it loads and falls back to it if they differ. */
+export function newMemory(model, engine = 'fast') {
+  return model && model.kind === 'ttt' && model.cfg ? { model, snap: null, chars: 0, turns: 0, engine: engine === 'gated' ? 'gated' : 'fast' } : null;
 }
 
 // the cross-entropy, in nats, of target tg under logits lg
@@ -40,7 +41,7 @@ const form = (text) => encode(reading(text) + '\n');
 export function read(mem, text) {
   const ids = form(text);
   if (!mem || !ids || ids.length < 2) return null;
-  const r = runner(mem.model, { f32: true, from: mem.snap || undefined });
+  const r = engineOf(mem.engine)(mem.model, { f32: true, from: mem.snap || undefined });
   if (!r) return null;
   const w = walk(r, ids);
   mem.snap = r.snapshot(); mem.chars += ids.length; mem.turns += 1;
@@ -53,7 +54,7 @@ export function read(mem, text) {
 export function probe(mem, text, mode) {
   const ids = form(text);
   if (!mem || !ids || ids.length < 2 || !['carried', 'fresh', 'frozen'].includes(mode)) return null;
-  const r = runner({ ...mem.model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? mem.snap || undefined : undefined });
+  const r = engineOf(mem.engine)({ ...mem.model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? mem.snap || undefined : undefined });
   if (!r) return null;
   const w = walk(r, ids);
   return { bits: w.nats / w.n / BITS, n: w.n, right: w.right };
@@ -76,8 +77,8 @@ export function toJSON(mem) {
 }
 
 /** fromJSON(model, j) → the memory over `model` carrying the state j, or null */
-export function fromJSON(model, j) {
-  const mem = newMemory(model);
+export function fromJSON(model, j, engine = 'fast') {
+  const mem = newMemory(model, engine);
   if (!mem || !j || typeof j !== 'object') return null;
   mem.chars = j.chars | 0; mem.turns = j.turns | 0;
   const s = j.snap;

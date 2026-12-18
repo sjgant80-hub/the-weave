@@ -5,9 +5,14 @@
 //   PLANNER  (world-engine)   respond: the mind looks at its own memory state, imagines which notes to read before it answers, reads
 //                             them, looks again, and answers when the plan says answer
 //   TONGUE, ALIGNMENT         peer.mjs: a second node, one rotation, a private cube code
+//   READER   (vertex 7)       v7: when the router escalates, the question is read by femto-cube's vertex 7 (an int8 roberta-large the page loads on
+//                             demand) and answered by the notes it is nearest to in that reader's space; it knows English the notes do not teach
+//   RECALL   (grounded chat)  recall.mjs: the notes searched, the best one quoted and named, or an honest refusal; the turn writes what it recalled into the memory
 // A mind is plain data plus these functions. Pure and deterministic: the same corpus, model and seed give the same mind.
 import { newMemory, read as memRead, probe, familiarity } from './memory.mjs';
-import { newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, bigAnswer, vote, neighbours, feats, D, H } from './tiny.mjs';
+import { newTiny, fitRows, rowsOf, tinyModel, answer, fitHidden, bigAnswer, blend, fromProbs, vote, neighbours, feats, D, H } from './tiny.mjs';
+import { fitReader, readerAnswer, opsOf } from './v7.mjs';
+import { buildIndex, recall } from './recall.mjs';
 import { baseline, observe, threshold } from '../vendor/organs/femto-cube/coordinator.mjs';
 import { G, ANSWER, K as ZK, SPENT, DONE, startState, goalFor, newWorld, trainWorld, choose, imagine } from './plan.mjs';
 import { lcg } from './tiny.mjs';
@@ -46,8 +51,8 @@ export function groupTopics(items, K, nGroups, seed) {
 }
 
 /** newMind({ model, topics, items, seed }) → a mind over the user's backlog: nothing read yet, a tiny node that knows nothing, no world model */
-export function newMind({ model, topics, items, seed = 1 }) {
-  const K = topics.length, memory = newMemory(model);
+export function newMind({ model, topics, items, seed = 1, engine = 'fast' }) {
+  const K = topics.length, memory = newMemory(model, engine);
   if (!memory || K < 2) return null;
   for (const it of items) it.idx = feats(it.text);
   const groupOf = groupTopics(items, K, G, seed), nGroups = Math.max(...groupOf) + 1;
@@ -55,13 +60,13 @@ export function newMind({ model, topics, items, seed = 1 }) {
   return {
     seed, K, topics, items, groupOf, nGroups, probes, mem: memory, shared: { fresh: new Map() },
     readIds: [], spent: 0, tiny: newTiny(K), big: null, world: null,
-    coord: baseline(COORD.prior), asked: 0, escalated: 0,
+    coord: baseline(COORD.prior), asked: 0, escalated: 0, v7: null,
   };
 }
 
 /** cold(mind) → the same corpus, model and probes, with an empty memory and nothing read (what the planner practises on) */
 export function cold(mind) {
-  return { ...mind, mem: newMemory(mind.mem.model), readIds: [], spent: 0, tiny: newTiny(mind.K), big: null, coord: baseline(COORD.prior), asked: 0, escalated: 0 };
+  return { ...mind, mem: newMemory(mind.mem.model, mind.mem.engine), readIds: [], spent: 0, tiny: newTiny(mind.K), big: null, coord: baseline(COORD.prior), asked: 0, escalated: 0, v7: mind.v7 ? { vecs: mind.v7.vecs, qs: mind.v7.qs, rd: null, rdN: 0 } : null };
 }
 
 const unread = (mind, g) => { const done = new Set(mind.readIds); return mind.items.filter((it) => mind.groupOf[it.topic] === g && !done.has(it.id)); };
@@ -77,7 +82,7 @@ export function nextChunk(mind, g) {
 /** learn(mind) → the tiny node trains on everything read so far (two AdaGrad passes) and the big node is dropped, to be built again on demand */
 export function learn(mind) {
   fitRows(mind.tiny, rowsOf(readItemsOf(mind)), 2, mind.seed + mind.readIds.length);
-  mind.big = null;
+  mind.big = null; if (mind.v7) mind.v7.rd = null;
   return mind;
 }
 
@@ -86,6 +91,19 @@ export function readItems(mind, items, doLearn = true) {
   let bits = 0, n = 0;
   for (const it of items) {
     const r = memRead(mind.mem, it.text);
+    if (r) { bits += r.bits * r.n; n += r.n; }
+    mind.readIds.push(it.id); mind.spent += it.text.length;
+  }
+  if (doLearn && items.length) learn(mind);
+  return { bits: n ? bits / n : 0, n };
+}
+
+/** readItemsWith(mind, items, doLearn, reader) → readItems with the memory read by reader(mem, text) → { bits, n } | null, which may be async: the page
+ *  reads on the GPU through this. Same bookkeeping, same result shape. */
+export async function readItemsWith(mind, items, doLearn, reader) {
+  let bits = 0, n = 0;
+  for (const it of items) {
+    const r = await reader(mind.mem, it.text);
     if (r) { bits += r.bits * r.n; n += r.n; }
     mind.readIds.push(it.id); mind.spent += it.text.length;
   }
@@ -169,8 +187,41 @@ export async function decide(mind, question, key) {
 // ---- ask: the tiny node, the entropy gate, the big node -----------------------------------------------------------------------
 /** ops(mind, text) → multiply-adds the two nodes spend on a text */
 export function ops(mind, text) {
-  const nb = feats(text).length, nread = mind.readIds.length;
-  return { tiny: nb * mind.K + mind.K, big: nb * H + H * mind.K + nread * nb };
+  const nb = feats(text).length, nread = mind.readIds.length, q = mind.v7 && mind.v7.qs.get(text);
+  const own = nb * H + H * mind.K + nread * nb;
+  return { tiny: nb * mind.K + mind.K, big: own + (q ? opsOf(q.T || Math.ceil(String(text).length / 4)) : 0) };
+}
+
+// ---- vertex 7: the reader the router escalates to ---------------------------------------------------------------------------------
+/** attachV7(mind, vecs) → the mind holds vertex 7's vectors for notes: vecs is a Map of note id → { q: Int8Array, s } (a note's reading by vertex 7) */
+export function attachV7(mind, vecs) {
+  if (!mind || !(vecs instanceof Map)) return null;
+  mind.v7 = mind.v7 || { vecs: new Map(), qs: new Map(), rd: null, rdN: 0 };
+  for (const [id, v] of vecs) mind.v7.vecs.set(id, v);
+  mind.v7.rd = null;
+  return mind;
+}
+/** setQuestionV7(mind, text, v) → vertex 7's reading of a question, kept so that asking is exact and a saved mind answers the same */
+export function setQuestionV7(mind, text, v) {
+  if (!mind || !mind.v7 || !v || !v.q) return null;
+  mind.v7.qs.set(String(text), v);
+  return mind;
+}
+/** v7Ready(mind) → how many of the notes the mind has read vertex 7 has read too */
+export function v7Ready(mind) {
+  if (!mind || !mind.v7) return 0;
+  const done = new Set(mind.readIds); let n = 0;
+  for (const id of done) if (mind.v7.vecs.has(id)) n++;
+  return n;
+}
+// vertex 7's vote on a question: the read notes (those it has read) nearest to the question in its space; null without the reading of the question
+function v7Probs(mind, rd, text) {
+  const v = mind.v7, qv = v && v.qs.get(text);
+  if (!qv) return null;
+  const have = rd.filter((it) => v.vecs.has(it.id));
+  if (have.length < 2 * mind.K) return null;
+  if (!v.rd || v.rdN !== have.length) { v.rd = fitReader(have.map((it) => v.vecs.get(it.id)), have.map((it) => it.topic), mind.K); v.rdN = have.length; }
+  return v.rd && readerAnswer(v.rd, qv);
 }
 /** ask(mind, text, { force }) → the mind's answer: the topic, how sure, whether the big node was called, and the notes it leaned on.
  *  The coordinator folds this question's entropy into its baseline AFTER deciding (no label is read). force: 'tiny' | 'big' skips the gate. */
@@ -184,10 +235,13 @@ export function ask(mind, text, { force } = {}) {
   let a = t, big = null;
   if (route) {
     if (!mind.big) mind.big = fitHidden(rowsOf(rd), mind.K, mind.seed + 99);
-    big = bigAnswer(mind.big && mind.big.model, rd, text, mind.K); a = big;
+    big = bigAnswer(mind.big && mind.big.model, rd, text, mind.K);
+    const pv = v7Probs(mind, rd, text), vr = pv && fromProbs(pv), mixed = vr && blend(big, vr);
+    if (mixed) big = { ...mixed, v7: { topic: vr.top, p: vr.p } };
+    a = big;
     if (!force) mind.escalated++;
   }
-  return { topic: a.top, p: a.p, h: a.h, thr, escalated: route, tiny: { topic: t.top, p: t.p, h: t.h }, big: big && { topic: big.top, p: big.p, h: big.h }, ops: ops(mind, text), notes: neighbours(rd, text, 3).map((x) => x.item.id) };
+  return { topic: a.top, p: a.p, h: a.h, thr, escalated: route, tiny: { topic: t.top, p: t.p, h: t.h }, big: big && { topic: big.top, p: big.p, h: big.h, v7: big.v7 || null }, ops: ops(mind, text), notes: neighbours(rd, text, 3).map((x) => x.item.id) };
 }
 
 // ---- respond: plan, read, look again, answer ----------------------------------------------------------------------------------
@@ -204,6 +258,22 @@ export async function respond(mind, question, { key = 1, onStep, decideFn = deci
     readItems(mind, chunk, true);
   }
   return { answer: ask(mind, question), trace };
+}
+
+// ---- turn: one grounded turn that recalls and learns ---------------------------------------------------------------------------------
+/** recallIndex(mind) → the BM25 index over every note the user loaded (read or not), built once: recalling a note needs no reading */
+export function recallIndex(mind) {
+  if (!mind.rx || mind.rx.n !== mind.items.length) mind.rx = buildIndex(mind.items);
+  return mind.rx;
+}
+/** turn(mind, question, opts) → the whole turn: the planner reads what it needs, the question is filed (tiny node, escalated to vertex 7 when unsure), the
+ *  notes are searched and the best one quoted and named (or the mind says it does not have it), and the memory then READS the question and the note it
+ *  recalled, so the next turn starts from a memory that has this one in it. */
+export async function turn(mind, question, opts = {}) {
+  const r = await respond(mind, question, opts), g = recall(recallIndex(mind), mind.items, mind.topics, question, opts.recall);
+  const note = g.source ? mind.items.find((x) => x.id === g.source.id) : null, wrote = [];
+  for (const t of [question, note && note.text]) if (t) { const x = memRead(mind.mem, t); if (x) wrote.push({ chars: x.n, bits: x.bits }); }
+  return { ...r, recall: g, wrote };
 }
 
 export { imagine, ZK };

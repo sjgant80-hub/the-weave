@@ -1,16 +1,23 @@
-// sealed-run.mjs — the measurement of the weave's wiring, claims U1–U7 (CLAIMS.md), on books no model was trained on.
-//   node scripts/sealed-run.mjs [--bin seal|dev] [--model data/models/weave-text.json] [--out data/run.json] [--only U1,U2]
-// The corpus, the seeds, the models and the kernels are fixed by SEAL.json before the sealed run. The run records every number the page
-// re-derives. Nothing here is tuned on the sealed bin: `--bin dev` is the development run on other books.
+// sealed-run.mjs — the measurement of the weave's wiring, claims U1–U4, U6–U9 (CLAIMS.md), on books no model was trained on.
+//   node scripts/sealed-run.mjs [--set fresh|r1|dev] [--model data/models/weave-text.json] [--out data/run.json] [--only U1,U2]
+// Round 3. The primary set is `fresh` (six books the earlier rounds never loaded); `r1` is round 1's and 2's set, run again as a frozen secondary check;
+// `dev` is the development set. The corpus, the seeds, the models, the vertex-7 readings and the kernels are fixed by SEAL.json before the sealed run.
+// The run records every number the page re-derives. Nothing here is tuned on a sealed set.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { pickBooks, corpusText } from '../tools/corpus.mjs';
-import { parseCorpus, holdout, chunks } from '../src/text.mjs';
+import { loadSet } from './sets.mjs';
+import { makeQuestion } from './qgen.mjs';
+import { chunks } from '../src/text.mjs';
 import * as M from '../src/mind.mjs';
 import * as MEM from '../src/memory.mjs';
 import * as TN from '../src/tiny.mjs';
 import * as P from '../src/peer.mjs';
+import * as R from '../src/recall.mjs';
+import * as V7 from '../src/v7.mjs';
+import { agree } from '../src/fastmem.mjs';
+import { tokens } from '../src/gpucheck.mjs';
+import { dec } from '../src/codec.mjs';
 import { toBundle, fromBundle } from '../src/bundle.mjs';
 import { lcg } from '../src/tiny.mjs';
 import { G, ANSWER } from '../src/plan.mjs';
@@ -18,19 +25,20 @@ import TTT from '../vendor/organs/live-weights/ttt.mjs';
 import { stream } from '../vendor/organs/femto-cube/coordinator.mjs';
 
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i < 0 ? d : a[i + 1]; };
-const BIN = opt('--bin', 'seal'), MODEL = opt('--model', 'data/models/weave-text.json'), OUT = opt('--out', BIN === 'seal' ? 'data/run.json' : 'data/dev-run.json');
-const ONLY = opt('--only', 'U1,U2,U3,U4,U6,U7').split(',');
-export const CFG = { round: 2, bin: BIN, books: 8, perBook: 80, minParas: 250, seed: 'weave-' + BIN, corpusSeed: 11, holdEvery: 3, session: { turns: 10, itemsPerTurn: 2, probes: 12 }, practise: { episodes: 60, steps: 500, seed: 5 }, questions: 60, anchors: 120, k: 40 };
+const SET = opt('--set', 'fresh'), MODEL = opt('--model', 'data/models/weave-text.json'), OUT = opt('--out', SET === 'fresh' ? 'data/run.json' : `data/run-${SET}.json`);
+const ONLY = opt('--only', 'U1,U2,U3,U4,U6,U7,U8,U9').split(',');
+export const CFG = { round: 3, set: SET, perBook: 80, seed: 'weave-' + SET, corpusSeed: 11, holdEvery: 3, session: { turns: 10, itemsPerTurn: 2, probes: 12 }, practise: { episodes: 60, steps: 500, seed: 5 }, questions: 60, anchors: 120, k: 40, recall: { answerable: 90, unanswerable: 90, seed: 'u8', turns: 10 }, speed: { notes: 60, turns: 24, cold: 8 } };
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const t0 = Date.now(), log = (...x) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...x);
 const model = TTT.fromJSON(JSON.parse(readFileSync(MODEL, 'utf8')));
-const index = JSON.parse(readFileSync('data/books-index.json', 'utf8'));
-const books = pickBooks(index, BIN, CFG.seed, CFG.books, CFG.minParas).map((b) => ({ ...b, title: `${b.title.slice(0, 40)} ${b.pg}` }));
-const corpus = corpusText(books, CFG.perBook, CFG.corpusSeed);
-const { topics, items } = parseCorpus(corpus);
-const { read: backlog, held } = holdout(items, 'weave', CFG.holdEvery);
-const run = { v: 'the-weave-run/1', cfg: CFG, at: new Date().toISOString(), model: sha(readFileSync(MODEL)), corpus: { sha256: sha(corpus), topics, books: books.map((b) => b.pg), backlog: backlog.length, held: held.length, chars: backlog.reduce((s, x) => s + x.text.length, 0) } };
-log('corpus', topics.length, 'topics', backlog.length, 'backlog', held.length, 'held');
+const set = loadSet(SET), { books, topics, items, backlog, held } = set, corpus = set.corpus;
+const run = { v: 'the-weave-run/2', cfg: CFG, at: new Date().toISOString(), model: sha(readFileSync(MODEL)), corpus: { set: SET, sha256: sha(corpus), topics, books: books.map((b) => b.pg), backlog: backlog.length, held: held.length, chars: backlog.reduce((s, x) => s + x.text.length, 0) } };
+log('corpus', SET, topics.length, 'topics', backlog.length, 'backlog', held.length, 'held');
+// vertex 7's readings of every note (scripts/v7-embed.mjs), by the SHA-256 of the note's text
+const v7file = `data/v7-${SET}.json`, v7data = existsSync(v7file) ? JSON.parse(readFileSync(v7file, 'utf8')) : null, keyOf = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16);
+const vecOf = (t) => { const e = v7data && v7data.notes[keyOf(t)]; return e ? { q: dec(e[2], Int8Array), s: e[0], T: e[1] } : null; };
+if (v7data) { run.v7 = { file: v7file, sha256: sha(readFileSync(v7file)), model: v7data.model, runtime: v7data.runtime, layer: v7data.layer, maxlen: v7data.maxlen, notes: Object.keys(v7data.notes).length }; log('vertex 7 readings', run.v7.notes, run.v7.runtime); }
+const withV7 = (m) => { if (!v7data) return m; M.attachV7(m, new Map(backlog.map((x) => [x.id, vecOf(x.text)]))); for (const q of held) M.setQuestionV7(m, q.text, vecOf(q.text)); return m; };
 const acc = (rows) => (rows.length ? rows.filter(Boolean).length / rows.length : 0);
 
 // ---- U1: the memory is carried between turns ---------------------------------------------------------------------------------------
@@ -66,17 +74,22 @@ if (ONLY.includes('U1')) {
 }
 
 // ---- the mind over the whole backlog, read in order -----------------------------------------------------------------------------------
-let full = null;
+let full = null, practisedMind = null;
 if (['U2', 'U4', 'U6', 'U7'].some((u) => ONLY.includes(u))) {
-  full = M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 });
+  full = withV7(M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 }));
   const t1 = Date.now(); M.readAll(full); log('read all', backlog.length, 'items', ((Date.now() - t1) / 1000).toFixed(1), 's');
 }
 
 // ---- U2: the router escalates only when it is unsure ---------------------------------------------------------------------------------------
 if (ONLY.includes('U2')) {
-  const rows = held.map((q) => { const t = TN.answer(TN.tinyModel(full.tiny).model, q.text); return { q, h: t.h, tiny: t.top === q.topic }; });
-  const rd = full.items.filter((x) => full.readIds.includes(x.id));
-  const bigRight = held.map((q) => { if (!full.big) full.big = TN.fitHidden(TN.rowsOf(rd), full.K, full.seed + 99); return TN.bigAnswer(full.big.model, rd, q.text, full.K).top === q.topic; });
+  const tm = TN.tinyModel(full.tiny).model, rd = full.items.filter((x) => full.readIds.includes(x.id));
+  const rows = held.map((q) => { const t = TN.answer(tm, q.text); return { q, h: t.h, tiny: t.top === q.topic }; });
+  // the big node as the mind escalates to it: vertex 7's reading of the question blended with the in-tab big femto (src/mind.mjs ask). Three arms are recorded:
+  // the in-tab big node alone (what rounds 1 and 2 escalated to), vertex 7's nearest-note vote alone, and the blend (the node the claim is judged on)
+  const bigO = held.map((q) => M.ask(full, q.text, { force: 'big' })), oldA = held.map((q) => TN.bigAnswer(full.big.model, rd, q.text, full.K));
+  const reader = v7data ? V7.fitReader(rd.map((x) => full.v7.vecs.get(x.id)), rd.map((x) => x.topic), full.K) : null;
+  const v7A = reader ? held.map((q) => V7.readerAnswer(reader, full.v7.qs.get(q.text))) : null;
+  const bigRight = bigO.map((o, i) => o.topic === held[i].topic), oldRight = oldA.map((o, i) => o.top === held[i].topic), v7Right = v7A ? v7A.map((p, i) => p.indexOf(Math.max(...p)) === held[i].topic) : null;
   const gate = stream(rows.map((r) => r.h), { prior: M.COORD.prior, k: M.COORD.k, W: M.COORD.W });
   const esc = gate.map((g) => g.route), nEsc = esc.filter(Boolean).length, n = held.length;
   const withGate = rows.map((r, i) => (esc[i] ? bigRight[i] : r.tiny)), r = lcg(77);
@@ -84,15 +97,20 @@ if (ONLY.includes('U2')) {
   for (let k = 0; k < reps; k++) { const pick = held.map(() => r() < nEsc / n); rand += acc(rows.map((x, i) => (pick[i] ? bigRight[i] : x.tiny))); }
   const opsT = held.map((q) => M.ops(full, q.text));
   const settled = rows.filter((_, i) => !esc[i]).map((x) => x.tiny), escalated = rows.filter((_, i) => esc[i]).map((x) => x.tiny);
+  const cond = (right) => { const w = rows.map((x, i) => i).filter((i) => !rows[i].tiny), ok = rows.map((x, i) => i).filter((i) => rows[i].tiny); return { wrongGivenTinyWrong: w.filter((i) => !right[i]).length / w.length, wrongGivenTinyRight: ok.filter((i) => !right[i]).length / ok.length }; };
   run.u2 = { n, escalated: nEsc, tinyAcc: acc(rows.map((x) => x.tiny)), bigAcc: acc(bigRight), gateAcc: acc(withGate), randomAcc: rand / reps, tinyOnSettled: acc(settled), tinyOnEscalated: acc(escalated), bigOnEscalated: acc(bigRight.filter((_, i) => esc[i])),
-    opsGate: opsT.reduce((s, o, i) => s + o.tiny + (esc[i] ? o.big : 0), 0), opsBig: opsT.reduce((s, o) => s + o.big, 0), opsTiny: opsT.reduce((s, o) => s + o.tiny, 0), tinyBytes: TN.tinyModel(full.tiny).bytes.length, bigBytes: full.big.bytes.length };
+    opsGate: opsT.reduce((s, o, i) => s + o.tiny + (esc[i] ? o.big : 0), 0), opsBig: opsT.reduce((s, o) => s + o.big, 0), opsTiny: opsT.reduce((s, o) => s + o.tiny, 0), tinyBytes: TN.tinyModel(full.tiny).bytes.length, bigBytes: full.big.bytes.length,
+    v7: !!v7data, v7Bytes: v7data ? rd.length * (V7.DIM + 4) : 0, v7ModelBytes: 358343704,
+    // what each arm of the node would have done on the same questions
+    arms: { oldBigAcc: acc(oldRight), v7Acc: v7Right && acc(v7Right), blendAcc: acc(bigRight), oldGate: acc(rows.map((x, i) => (esc[i] ? oldRight[i] : x.tiny))), v7Gate: v7Right && acc(rows.map((x, i) => (esc[i] ? v7Right[i] : x.tiny))) },
+    diag: { old: cond(oldRight), v7: v7Right && cond(v7Right), blend: cond(bigRight) } };
   log('U2', JSON.stringify(run.u2));
 }
 
 // ---- U3: the planner uses the memory ----------------------------------------------------------------------------------------------------------
 if (ONLY.includes('U3')) {
   const mind = M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 });
-  const pr = await M.practise(mind, CFG.practise);
+  const pr = await M.practise(mind, CFG.practise); practisedMind = mind;
   log('practise', JSON.stringify(pr));
   // round 2: the questions are spread evenly over all the held-out notes (round 1 took the first 60 by number, which are the first topics only)
   const Q = Array.from({ length: CFG.questions }, (_, i) => held[Math.floor((i * held.length) / CFG.questions)]), grp = (q) => mind.groupOf[q.topic], per = [];
@@ -142,7 +160,10 @@ if (ONLY.includes('U4')) {
   run.u4 = { bytes: text.length, answersSame: acc(answers), bigSame: acc(bigSame), n: qs.length, memorySame: memSame, tinySame, tamperRefused: tamper, sha256: b0.sha256 };
   if (existsSync('dist/weave-runner.mjs')) {
     const out = [], ref = [];
-    for (const q of qs.slice(0, 10)) { const r = spawnSync(process.execPath, ['dist/weave-runner.mjs', 'dist/u4-bundle.json', '--ask', q.text, '--force', 'tiny', '--json'], { encoding: 'utf8', maxBuffer: 1 << 26 }); out.push(r.stdout.trim()); ref.push(JSON.stringify(((o) => ({ topic: o.topic, p: o.p, h: o.h, escalated: o.escalated }))(M.ask(full, q.text, { force: 'tiny' })))); }
+    for (const force of ['tiny', 'big']) for (const q of qs.slice(0, 10)) {
+      const r = spawnSync(process.execPath, ['dist/weave-runner.mjs', 'dist/u4-bundle.json', '--ask', q.text, '--force', force, '--json'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+      out.push(r.stdout.trim()); ref.push(JSON.stringify(((o) => ({ topic: o.topic, p: o.p, h: o.h, escalated: o.escalated }))(M.ask(full, q.text, { force }))));
+    }
     run.u4.runnerSame = out.filter((x, i) => x === ref[i]).length / out.length;
   }
   log('U4', JSON.stringify(run.u4));
@@ -171,6 +192,69 @@ if (ONLY.includes('U6') || ONLY.includes('U7')) {
   let lossless = 0; for (const m of traffic) { const back = P.receive(grown, dims, P.send(grown, dims, m)); if (JSON.stringify(back) === JSON.stringify(m)) lossless++; }
   run.u6 = { messages: traffic.length, lossless: lossless / traffic.length, ratioGrown: P.ratio(dims, traffic, grown), ratioPlain: P.ratio(dims, traffic, plain), nests: Object.keys(grown.nests).length, bytesPerMessage: traffic.reduce((s, m) => s + P.send(grown, dims, m).length, 0) / traffic.length, englishBytes: traffic.reduce((s, m) => s + new TextEncoder().encode(dims.map((d) => m[d.name]).join(' ')).length, 0) / traffic.length };
   log('U6', JSON.stringify(run.u6));
+}
+// ---- U8: grounded recall — the notes quoted, or an honest "I don't have that" ----------------------------------------------------------------------------
+if (ONLY.includes('U8')) {
+  const C = CFG.recall, even = (xs, n) => Array.from({ length: n }, (_, i) => xs[Math.floor((i * xs.length) / n)]);
+  const ix = R.buildIndex(backlog), qa = even(backlog, C.answerable).map((n) => makeQuestion(n, C.seed)).filter(Boolean), qu = even(set.other.items, C.unanswerable).map((n) => makeQuestion(n, C.seed)).filter(Boolean);
+  let answered = 0, names = 0, grounded = 0, invented = 0, cited = 0; const sample = [];
+  for (const q of qa) {
+    const r = R.recall(ix, backlog, topics, q.text), v = R.verdict(r, backlog, q.text);
+    if (!r.refused) { answered++; if (v.quotesOk && v.cited && v.inNamedNote) grounded++; if (v.cited) cited++; }
+    if (r.source && r.source.id === q.id) names++;
+    if (!v.quotesOk) invented++;
+    if (sample.length < 4) sample.push({ q: q.text, answer: r.answer.slice(0, 260), refused: r.refused, right: !!(r.source && r.source.id === q.id) });
+  }
+  let refused = 0, sampleNo = [];
+  for (const q of qu) {
+    const r = R.recall(ix, backlog, topics, q.text), v = R.verdict(r, backlog, q.text);
+    if (r.refused) refused++;
+    if (!v.quotesOk) invented++;
+    if (sampleNo.length < 4) sampleNo.push({ q: q.text, answer: r.answer.slice(0, 260), refused: r.refused });
+  }
+  // the turn: the planner's answer, the recall, and the memory writing the question and the note it recalled. Ten turns on two minds built the same way
+  // (a scripted planner that answers at once, so the check is the recall and the write, not the planner): the memory changes every turn, and the two minds end identical.
+  const answerNow = async (mind) => ({ z0: M.stateOf(mind), rel: new Float64Array(G), goal: null, seq: [ANSWER], cost: 0, action: ANSWER });
+  const mkTurn = () => { const m = withV7(M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3 })); M.readItems(m, m.items.slice(0, 60), true); return m; };
+  const A = mkTurn(), B = mkTurn(), turnQs = qa.slice(0, C.turns), outA = [], outB = []; let adapted = 0;
+  for (const q of turnQs) {
+    const before = JSON.stringify(Array.from(A.mem.snap.M1.slice(0, 64))), ra = await M.turn(A, q.text, { decideFn: answerNow }), rb = await M.turn(B, q.text, { decideFn: answerNow });
+    if (JSON.stringify(Array.from(A.mem.snap.M1.slice(0, 64))) !== before && ra.wrote.length >= 1) adapted++;
+    outA.push(JSON.stringify([ra.recall.answer, ra.wrote])); outB.push(JSON.stringify([rb.recall.answer, rb.wrote]));
+  }
+  const same = outA.every((x, i) => x === outB[i]) && JSON.stringify(MEM.toJSON(A.mem)) === JSON.stringify(MEM.toJSON(B.mem));
+  run.u8 = { nAnswerable: qa.length, nUnanswerable: qu.length, answered: answered / qa.length, namesSource: names / qa.length, grounded: answered ? grounded / answered : 0, cited: answered ? cited / answered : 0, refused: refused / qu.length, refusedBare: 0, invented,
+    turns: turnQs.length, turnsAdapted: adapted / turnQs.length, turnsSame: same ? 1 : 0, minCoverage: R.MIN_COVERAGE, sample, sampleNo };
+  log('U8', JSON.stringify({ ...run.u8, sample: undefined, sampleNo: undefined }));
+}
+
+// ---- U9: speed — the same turn, the round-2 mechanism and this one, on this machine, in this run ------------------------------------------------------------------
+if (ONLY.includes('U9')) {
+  const S = CFG.speed, even = (xs, n) => Array.from({ length: n }, (_, i) => xs[Math.floor((i * xs.length) / n)]), sec = (t) => (performance.now() - t) / 1000, med = (xs) => xs.slice().sort((p, q) => p - q)[Math.floor(xs.length / 2)];
+  const mk = (engine) => withV7(M.newMind({ model, topics, items: backlog.map((x) => ({ ...x })), seed: 3, engine }));
+  // the read: the memory reads the same S.notes notes, as the round-2 mechanism (the vendored kernel itself) and as this build (fastmem)
+  const readRate = (engine) => { const m = mk(engine), t = performance.now(); M.readItems(m, m.items.slice(0, S.notes), false); return m.spent / sec(t); };
+  const baselineReadRate = readRate('gated'), rate = readRate('fast');
+  // the turn: both minds have read every note; the planner is the one the U3 run practised (the world model does not depend on the memory engine)
+  const world = practisedMind ? practisedMind.world : (await (async () => { const m = mk('fast'); await M.practise(m, { episodes: 20, steps: 300, seed: 5 }); return m.world; })());
+  const nm = mk('fast'), bm = mk('gated'); M.readAll(nm); M.readAll(bm); nm.world = world; bm.world = world; bm.shared = { fresh: new Map() };
+  const qs = even(held, S.turns), tNew = [], tOld = [];
+  for (const [i, q] of qs.entries()) {
+    let t = performance.now(); await M.turn(nm, q.text, { key: 100 + i }); tNew.push(sec(t));
+    t = performance.now(); await M.respond(bm, q.text, { key: 100 + i }); tOld.push(sec(t));
+  }
+  // a cold mind: the planner reads what it needs, so the turn includes reading
+  const cq = even(held, S.cold), cNew = [], cOld = [];
+  for (const [i, q] of cq.entries()) {
+    const a1 = M.cold(nm), b1 = M.cold(bm); a1.world = world; b1.world = world; a1.shared = nm.shared; b1.shared = bm.shared;
+    let t = performance.now(); await M.turn(a1, q.text, { key: 100 + i }); cNew.push(sec(t));
+    t = performance.now(); await M.respond(b1, q.text, { key: 100 + i }); cOld.push(sec(t));
+  }
+  const ids = tokens(backlog[3].text + ' ' + backlog[40].text + ' ' + backlog[200].text), ag = agree(model, ids);
+  run.u9 = { n: tNew.length, median: med(tNew), baselineMedian: med(tOld), mean: tNew.reduce((x, y) => x + y, 0) / tNew.length, baselineMean: tOld.reduce((x, y) => x + y, 0) / tOld.length, max: Math.max(...tNew), baselineMax: Math.max(...tOld),
+    medianCold: med(cNew), baselineMedianCold: med(cOld), readRate: rate, baselineReadRate, readChars: S.notes, agreeLogit: ag.logit, agreeState: ag.state, agreeOk: ag.ok, node: process.version, cpus: (await import('node:os')).cpus().length,
+    note: 'a turn is: the planner looks and reads what it needs, the question is filed (tiny node, vertex 7 when unsure), the notes are searched and the best one quoted, the memory reads the question and that note. The round-2 turn is the planner and the filing only. Vertex 7\'s own reading of an escalated question is not in these times: the sealed run holds it ahead of time (median ' + (v7data ? 'see v7 file' : 'n/a') + ').' };
+  log('U9', JSON.stringify(run.u9));
 }
 run.seconds = Math.round((Date.now() - t0) / 1000);
 mkdirSync('data', { recursive: true }); writeFileSync(OUT, JSON.stringify(run));

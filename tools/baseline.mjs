@@ -2,7 +2,7 @@
 // the reasons in tools/baseline-rules.json. A survivor with no reason stops it: nothing is baselined without one.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const rules = JSON.parse(readFileSync(new URL('baseline-rules.json', import.meta.url), 'utf8')), out = [], missing = [];
-for (const k of ['codec', 'text', 'tiny', 'memory', 'plan', 'mind', 'peer', 'bundle', 'claims']) {
+for (const k of ['codec', 'text', 'tiny', 'memory', 'plan', 'mind', 'peer', 'bundle', 'claims', 'v7', 'recall', 'fastmem', 'gpucheck']) {
   const f = `.wj/${k}.json`; if (!existsSync(f)) { missing.push(`${k}: no gate record`); continue; }
   const s = readFileSync(f, 'utf8'), j = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
   if (j.baselineFailed) { missing.push(`${k}: the unmutated suite failed`); continue; }

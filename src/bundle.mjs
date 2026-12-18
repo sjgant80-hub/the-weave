@@ -7,7 +7,7 @@ import TTT from '../vendor/organs/live-weights/ttt.mjs';
 import { unpack } from '../vendor/organs/femto-cube/femto.mjs';
 import { sha256, hex } from '../vendor/light/sha256.mjs';
 import { enc, dec } from './codec.mjs';
-import { newMind } from './mind.mjs';
+import { newMind, attachV7, setQuestionV7 } from './mind.mjs';
 import { toJSON as memToJSON, fromJSON as memFromJSON } from './memory.mjs';
 import { toJSON as worldToJSON, fromJSON as worldFromJSON } from './plan.mjs';
 
@@ -24,6 +24,8 @@ export function toBundle(mind, extras = {}) {
     big: mind.big && { bytes: enc(mind.big.bytes) }, coord: { ...mind.coord }, asked: mind.asked, escalated: mind.escalated,
     world: mind.world && worldToJSON(mind.world), tongue: extras.tongue || null, peer: extras.peer || null,
   };
+  // vertex 7's readings (int8 and a scale per note, per question): only when the mind has them, so a mind without vertex 7 keeps the bytes it always had
+  if (mind.v7) body.v7 = { notes: [...mind.v7.vecs].map(([id, v]) => [id, v.s, enc(v.q)]), questions: [...mind.v7.qs].map(([text, v]) => [text, v.s, v.T || 0, enc(v.q)]) };
   return { ...body, sha256: digest(body) };
 }
 
@@ -56,5 +58,11 @@ function load(b) {
   mind.readIds = b.readIds.slice(); mind.spent = b.spent; mind.coord = { ...b.coord }; mind.asked = b.asked; mind.escalated = b.escalated;
   if (b.big) { const bytes = dec(b.big.bytes, Uint8Array), m = bytes && unpack(bytes); if (!m) return null; mind.big = { model: m, bytes }; }
   if (b.world) { mind.world = worldFromJSON(b.world); if (!mind.world) return null; }
+  if (b.v7) {
+    const vecs = new Map();
+    for (const [id, sc, q] of b.v7.notes) { const a = dec(q, Int8Array); if (!a || !(sc > 0)) return null; vecs.set(id, { q: a, s: sc }); }
+    attachV7(mind, vecs);
+    for (const [text, sc, T, q] of b.v7.questions) { const a = dec(q, Int8Array); if (!a || !(sc > 0)) return null; setQuestionV7(mind, text, { q: a, s: sc, T }); }
+  }
   return { mind, tongue: b.tongue, peer: b.peer };
 }

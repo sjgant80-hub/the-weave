@@ -84,10 +84,14 @@ test('read and probe score exactly what the fused kernel scores, character by ch
     let b = 0; for (let j = 1; j < lg.length; j++) if (lg[j] > lg[b]) b = j;
     if (b === ids[t + 1]) right++;
   }
-  const want = nats / (ids.length - 1) / Math.LN2, got = read(newMemory(model), text), p = probe(newMemory(model), text, 'fresh');
+  const want = nats / (ids.length - 1) / Math.LN2, got = read(newMemory(model, 'gated'), text), p = probe(newMemory(model, 'gated'), text, 'fresh');
   assert.ok(Math.abs(got.bits - want) < 1e-12 && Math.abs(p.bits - want) < 1e-12);
   assert.equal(got.right, right); assert.equal(p.right, right);
   assert.equal(right, 2);
+  // the fast engine (the default) scores the same text to within the tolerance the page holds it to, and the same characters right
+  const fast = read(newMemory(model), text), fp = probe(newMemory(model), text, 'fresh');
+  assert.ok(Math.abs(fast.bits - want) < 1e-4 && Math.abs(fp.bits - want) < 1e-4); assert.equal(fast.right, right); assert.equal(fp.right, right);
+  assert.equal(newMemory(model).engine, 'fast'); assert.equal(newMemory(model, 'gated').engine, 'gated'); assert.equal(newMemory(model, 'other').engine, 'fast');
 });
 test('a one-character text is still a turn', () => {
   const m = newMemory(model);

@@ -2,7 +2,7 @@
 // full session through the page's own controls and reports how many network calls the page made. The page counts every fetch, XMLHttpRequest,
 // WebSocket, EventSource and sendBeacon from the moment it is ready (window.__build.S.net, S.log), and the mind's worker has those doors
 // shut; this script also reads the browser's own resource timeline. At the end it makes one call on purpose (after the count is taken) to
-// show the counter would have seen it. The result is data/u5.json.
+// show the counter would have seen it. Vertex 7 is not loaded (its button is not pressed): U5 is the page with that door shut, as it loads. The result is data/u5.json.
 (async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (id) => document.getElementById(id), B = window.__build;
   const until = async (f, secs) => { for (let i = 0; i < secs * 2; i++) { if (f()) return true; await sleep(500); } return false; };
@@ -13,6 +13,8 @@
   await act('read', async () => { $('bRead').click(); await sleep(1500); await until(() => !$('bAsk').disabled, 1500); });
   await act('practise', async () => { $('bPractise').click(); await sleep(1500); await until(() => !$('bPlan').disabled, 1500); });
   await act('ask', async () => { $('q').value = 'The coral polyps build the atoll and the reef grows slowly on the subsiding foundation of the lagoon.'; $('bAsk').click(); await until(() => /sure/.test($('answer').innerText), 60); });
+  await act('recall', async () => { $('q').value = 'Tell me about the coral polyps, the atoll and the lagoon.'; $('bRecall').click(); await until(() => /Quoted|does not have/.test($('status').textContent), 120); });
+  await act('recall, nothing in the notes', async () => { $('q').value = 'Tell me about the quarterly invoice reconciliation procedure.'; $('bRecall').click(); await until(() => /does not have|Quoted/.test($('status').textContent), 120); });
   await act('peer connect', async () => { $('bPeer').click(); await sleep(1500); await until(() => /Ask the second node/.test($('bPeer').textContent), 300); });
   await act('peer ask', async () => { $('bPeer').click(); await until(() => /tongue/.test($('route').innerText), 120); });
   let bundle = null;

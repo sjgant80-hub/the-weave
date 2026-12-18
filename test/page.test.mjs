@@ -15,7 +15,7 @@ test('index.html is exactly the build of page/ and the kernels, baked from the r
 
 test('every kernel is inlined byte for byte', () => {
   for (const [ns, text] of scopeAll(read)) assert.ok(html.includes(text), `${ns} is not inlined as built`);
-  assert.equal(KERNELS.length, 30);
+  assert.equal(KERNELS.length, 35);
 });
 
 test('the page meets the house standard: the ship gate', () => {

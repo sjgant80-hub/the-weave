@@ -79,3 +79,30 @@ test('a bundle that is whole by its hash but does not fit is refused, never thro
   assert.equal(fromBundle(re({ ...body, big: { bytes: body.tiny.b } })), null);
   assert.equal(fromBundle(re({ ...body, world: { steps: 1, layers: [] } })), null);
 });
+
+import { attachV7, setQuestionV7 } from '../src/mind.mjs';
+import { quant } from '../src/v7.mjs';
+test('a mind with vertex 7\'s readings saves them (int8 and a scale) and loads them, and answers the same; one without carries no v7 field', () => {
+  const m = build(); readAll(m);
+  assert.equal(toBundle(m).v7, undefined);
+  const vo = (t, i) => quant(Float32Array.from([0, 1, 2, 3, 4, 5].map((j) => (j === t * 2 ? 1 : 0) + 0.05 * Math.sin(i + j))));
+  attachV7(m, new Map(m.items.map((it) => [it.id, vo(it.topic, it.id)]))); setQuestionV7(m, q, { ...vo(0, 99), T: 14 });
+  const b = JSON.parse(JSON.stringify(toBundle(m))); assert.equal(b.v7.notes.length, 27); assert.equal(b.v7.questions.length, 1); assert.equal(b.v7.questions[0][0], q); assert.equal(b.v7.questions[0][2], 14);
+  const n = fromBundle(b).mind; assert.equal(n.v7.vecs.size, 27); assert.deepEqual(Array.from(n.v7.vecs.get(5).q), Array.from(m.v7.vecs.get(5).q)); assert.equal(n.v7.vecs.get(5).s, m.v7.vecs.get(5).s); assert.equal(n.v7.qs.get(q).T, 14);
+  assert.equal(JSON.stringify(ask(n, q, { force: 'big' })), JSON.stringify(ask(m, q, { force: 'big' })));
+  const bad = JSON.parse(JSON.stringify(b)); bad.v7.notes[0][1] = 0; bad.sha256 = undefined; assert.equal(fromBundle(bad), null);
+  const flip = JSON.parse(JSON.stringify(b)); flip.v7.notes[0][2] = flip.v7.notes[0][2].slice(0, -4) + 'AAAA'; assert.equal(fromBundle(flip), null);   // the hash no longer matches
+});
+
+import { sha256, hex } from '../vendor/light/sha256.mjs';
+test('a bundle whose vertex-7 scale is zero is refused, for a note and for a question, even when its hash is right', () => {
+  const m = build(); readAll(m);
+  const vo = (t) => quant(Float32Array.from([0, 1, 2, 3, 4, 5].map((j) => (j === t * 2 ? 1 : 0.1))));
+  attachV7(m, new Map(m.items.map((it) => [it.id, vo(it.topic)]))); setQuestionV7(m, q, { ...vo(0), T: 5 });
+  const rehash = (b) => { const { sha256: _, ...body } = b; return { ...body, sha256: hex(sha256(new TextEncoder().encode(JSON.stringify(body)))) }; };
+  const good = JSON.parse(JSON.stringify(toBundle(m))); assert.notEqual(fromBundle(rehash(good)), null);
+  const note0 = JSON.parse(JSON.stringify(good)); note0.v7.notes[0][1] = 0; assert.equal(fromBundle(rehash(note0)), null);
+  const q0 = JSON.parse(JSON.stringify(good)); q0.v7.questions[0][1] = 0; assert.equal(fromBundle(rehash(q0)), null);
+  const nbad = JSON.parse(JSON.stringify(good)); nbad.v7.notes[1][2] = '!!'; assert.equal(fromBundle(rehash(nbad)), null);
+  const qbad = JSON.parse(JSON.stringify(good)); qbad.v7.questions[0][3] = '!!'; assert.equal(fromBundle(rehash(qbad)), null);
+});

@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEALING = '<span class="tag gd">sealing now</span>';
-const S = { run: DATA.run ? { ...DATA.run, u5: DATA.u5 || null } : null, verdicts: [], crystal: null, info: null, traces: [], curve: [], connected: false, net: 0, armed: false };
+const S = { run: DATA.run ? { ...DATA.run, u5: DATA.u5 || null, u10: DATA.u10 || null, u5v: DATA.u5v || null } : null, v7: { state: 'off', ready: 0 }, engine: null, verdicts: [], crystal: null, info: null, traces: [], curve: [], connected: false, net: 0, armed: false };
 const fmt = (n) => Number(n).toLocaleString('en-GB');
 const pct = (x) => `${(100 * x).toFixed(0)}%`;
 
@@ -21,15 +21,20 @@ function render() {
 // the named next cause of each claim that can be red: said once, shown beside the red
 const CAUSES = {
   U1R: 'The training windows reward every character equally; nothing rewards recalling a word that an earlier turn held. The next round trains on windows that repeat words from the prefix and scores those characters.',
-  U2: DATA.diag ? `The big node learned from the same notes as the tiny node. Where the tiny node is wrong the big node is wrong ${pct(DATA.diag.bigWrongGivenTinyWrong)} of the time (${pct(DATA.diag.bigWrongGivenTinyRight)} where the tiny node is right), and a big node that reads another view of the text did no better (${pct(DATA.diag.big2WrongGivenTinyWrong)}). Escalating the unsure notes does pick the hard ones, but the big node is only a little better on them, so the gate beats escalating at random by ${(100 * DATA.diag.gateWithBig.margin).toFixed(1)} points. The next round needs a big node that knows something the notes do not: femto-cube's loaded vertex 7, a downloaded reader, which this version does not load.` : 'The big node learned from the same notes as the tiny node, so where one is wrong the other often is too.',
+  U2: DATA.diag ? `Round 1's big node learned from the same notes as the tiny node: where the tiny node is wrong it was wrong ${pct(DATA.diag.bigWrongGivenTinyWrong)} of the time (${pct(DATA.diag.bigWrongGivenTinyRight)} where the tiny node is right). Round 3 hands the unsure question to vertex 7, a bigger reader that knows English the notes do not teach.${S.run && S.run.u2 && S.run.u2.diag && S.run.u2.diag.blend ? ` On this set the blended node is wrong ${pct(S.run.u2.diag.blend.wrongGivenTinyWrong)} of the time where the tiny node is wrong (the in-tab big node alone: ${pct(S.run.u2.diag.old.wrongGivenTinyWrong)}).` : ''}` : 'The big node learned from the same notes as the tiny node, so where one is wrong the other often is too.',
   U1: 'The memory\'s gain over a reset layer is under 1% and appears after the first turn.',
   U3: 'The planner\'s plan rests on how ready the tiny node is for each group; see the ablation under the trace.',
+  U8: 'See the numbers beside the claim: the question terms the notes lack are what the refusal looks at, and a question made of common words found in one of your notes is answered from it.',
+  U9: 'The bar is on this machine in one run; the page measures its own turn and shows it under every answer.',
+  U10: 'The GPU path needs a browser with WebGPU; where it is missing the page reads on the CPU and says so.',
+  U5V: 'See the requests recorded beside the claim.',
 };
 const bind = (k, v) => { for (const e of document.querySelectorAll(`[data-bind="${k}"]`)) e.innerHTML = v; };
 function extras() {
   const r = S.run, u2 = r && r.u2, u3 = r && r.u3;
   bind('tinyBytes', u2 ? `${fmt(u2.tinyBytes)} bytes` : 'a few kilobytes'); bind('bigBytes', u2 ? `${fmt(u2.bigBytes)} bytes` : 'about 130 kilobytes');
   bind('escShare', u2 ? pct(u2.escalated / u2.n) : 'minority'); bind('readShare', u3 ? `${(100 * u3.meanSpent / u3.readAllChars).toFixed(1)}%` : 'a small part');
+  const u9 = r && r.u9; bind('readSpeedup', u9 ? `${(u9.readRate / u9.baselineReadRate).toFixed(1)}×` : 'several times'); bind('turnTime', u9 ? `${u9.median.toFixed(2)} s (median; the round-2 turn took ${u9.baselineMedian.toFixed(2)} s)` : 'a second or two');
   bind('opsShare', u2 ? pct(u2.opsGate / u2.opsBig) : 'a fraction'); bind('netFull', S.run && S.run.u5 ? `${S.run.u5.calls} (measured over ${S.run.u5.actions} actions on the live page)` : 'no');
   bind('netCalls', S.run && S.run.u5 ? String(S.run.u5.calls) : 'no');
   const names = (r && r.corpus && r.corpus.topics) || [];
@@ -65,7 +70,7 @@ let worker = null, rid = 0;
 const pending = new Map();
 function startWorker() {
   if (typeof Worker !== 'function' || typeof Blob !== 'function') return false;
-  const src = SOURCES + '\n' + WORKER_CODE;
+  const src = SOURCES + '\n' + GPU_SRC + '\n' + WORKER_CODE;
   worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
   worker.onmessage = (e) => {
     const m = e.data;
@@ -119,6 +124,12 @@ async function guarded(label, fn) {
   try { return await fn(); } catch (e) { say(`${label}: ${e.message}`); return null; } finally { bar(0); }
 }
 function enable(ids, on) { for (const id of ids) $(id).disabled = !on; }
+function showEngine(e) {
+  if (!e) return; S.engine = e;
+  const g = e.gpu || {}, cpu = e.engine === 'fast' ? 'the fast kernel' : 'the gated kernel';
+  $('engine').textContent = g.on ? `memory: WebGPU · agrees with the CPU kernel to ${Math.max(g.loss, g.state).toExponential(0)} · ${(g.cpuMs / g.gpuMs).toFixed(1)}× faster here` : `memory: ${cpu} on the CPU${g.why ? ' · GPU: ' + g.why : ''}`;
+  $('engine').className = g.on ? 'badge on' : 'badge';
+}
 async function doIndex() {
   const text = $('notes').value;
   if (!text.trim()) { say('Paste some notes first, or press “Use the sample notes”.'); return; }
@@ -126,9 +137,9 @@ async function doIndex() {
   const r = await guarded('Index', () => call('init', { model: DATA.model, text }));
   if (!r) return;
   if (r.error) { say(r.error); return; }
-  S.info = r;
+  S.info = r; showEngine(r.engine);
   say(`Indexed ${fmt(r.items)} notes in ${r.topics.length} topics (${r.topics.map((t) => `${t.name.replace(/\s*\(.*$/, '')} ${t.count}`).join(' · ')}). Now press Read all.`);
-  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bPlan', 'bPeer', 'bExport'], false);
+  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bRecall', 'bV7', 'bPlan', 'bPeer', 'bExport'], false);
 }
 async function doRead() {
   enable(['bRead', 'bIndex'], false);
@@ -137,7 +148,7 @@ async function doRead() {
   if (!r) { enable(['bRead'], true); return; }
   S.info = r;
   say(`Read ${fmt(r.read)} notes (${fmt(r.chars)} characters). The memory carries what it read; the tiny node is trained. Ask something, or press Practise so the planner can plan.`);
-  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bExport', 'bPeer', 'bCold'], true);
+  enable(['bRead'], true); enable(['bPractise', 'bAsk', 'bRecall', 'bV7', 'bExport', 'bPeer', 'bCold'], true);
 }
 async function doPractise() {
   enable(['bPractise'], false);
@@ -168,6 +179,64 @@ async function doPlan() {
   else $('answer').innerHTML = `<div class="big">no answer yet</div><div class="mini">The plan was ${esc(steps)}, but nothing had been read to answer from.</div>`;
   say(`Planned and answered: ${steps}.`);
 }
+// ---- the grounded turn: the notes quoted and named, or an honest "I don't have that" --------------------------------------------------------------------
+function renderRecall(r) {
+  const g = r.recall, o = r.answer, ms = r.ms;
+  if (g.refused) $('recall').innerHTML = `<div class="card none"><div class="src">not in your notes</div><blockquote>${esc(g.answer.split('. The nearest')[0])}</blockquote><div class="meta">${g.answer.includes('The nearest') ? esc('The nearest' + g.answer.split('. The nearest')[1]) : ''}<br>It does not guess. The memory wrote your question, and nothing else, into itself.</div></div>`;
+  else $('recall').innerHTML = `<div class="card"><div class="src">${esc(g.source.label)}</div><blockquote>${esc(g.quote)}</blockquote><div class="meta">word for word from your note · covers ${pct(g.coverage)} of what you asked${g.sources.length > 1 ? ` · also in ${g.sources.slice(1).map((x) => 'note ' + x.id).join(', ')}` : ''}<br>The memory then read your question and this note: ${r.wrote.map((w) => fmt(w.chars) + ' characters').join(' + ')}.</div></div>`;
+  $('meters').innerHTML = `turn: <b>${(ms / 1000).toFixed(2)} s</b> · asked <b>${o ? o.asked : 0}</b> · escalated <b>${o ? o.escalatedCount : 0}</b>${r.v7 ? ' · <b>vertex 7 read this one</b>' : ''}<br>${o ? `tiny node: ${fmt(o.ops.tiny)} multiply-adds · big node: ${fmt(o.ops.big)}` : ''}`;
+}
+async function v7ForQuestion(text) {
+  if (S.v7.state !== 'ready') return;
+  const w = await call('v7want', { text });
+  if (!w || !w.would) return;
+  say('The tiny node is unsure of this one: vertex 7 is reading your question…');
+  const [vec] = await v7call('embed', { texts: [text] });
+  await call('v7q', { text, vec: { q: vec.q, s: vec.s, T: vec.T } });
+}
+async function doRecall() {
+  const text = $('q').value.trim(); if (!text) { say('Ask something about your notes.'); return; }
+  enable(['bRecall', 'bPlan', 'bAsk'], false); say('Looking through your notes…');
+  await guarded('Ask', () => v7ForQuestion(text));
+  const r = await guarded('Ask', () => call('turn', { text }));
+  enable(['bRecall', 'bPlan', 'bAsk'], true); if (r && S.info) enable(['bExport', 'bPeer'], true);
+  if (!r) return;
+  if (r.error) { say(r.error); return; }
+  S.traces.push(r.trace); S.last = r.answer ? { text, notes: r.answer.notes } : S.last; $('bByok').disabled = !S.last;
+  renderRecall(r);
+  if (r.answer) { renderAnswer(r.answer, r.trace.length ? ` · plan: ${esc(r.trace.map((t) => t.action).join(' → '))}` : ''); $('meters').innerHTML = `turn: <b>${(r.ms / 1000).toFixed(2)} s</b> · asked <b>${r.answer.asked}</b> · escalated <b>${r.answer.escalatedCount}</b>${r.v7 ? ' · <b>vertex 7 read this one</b>' : ''}<br>tiny node: ${fmt(r.answer.ops.tiny)} multiply-adds · big node: ${fmt(r.answer.ops.big)}`; }
+  say(r.recall.refused ? 'It does not have that in your notes, and it says so.' : `Quoted ${r.recall.source.label}, in ${(r.ms / 1000).toFixed(2)} s.`);
+}
+
+// ---- vertex 7: a bigger reader the page loads on request, from this site only ------------------------------------------------------------------------
+let v7w = null, v7id = 0; const v7pending = new Map();
+function v7start() {
+  if (v7w) return true;
+  if (typeof Worker !== 'function' || typeof Blob !== 'function') return false;
+  v7w = new Worker(URL.createObjectURL(new Blob([V7_SOURCES + '\n' + V7_WORKER], { type: 'text/javascript' })), { type: 'module' });
+  v7w.onmessage = (e) => { const m = e.data; if (m.progress) return onV7Progress(m.progress); const p = v7pending.get(m.id); if (!p) return; v7pending.delete(m.id); m.ok ? p.res(m.result) : p.rej(new Error(m.error)); };
+  return true;
+}
+const v7call = (cmd, args) => new Promise((res, rej) => { if (!v7start()) return rej(new Error('this browser cannot run vertex 7')); const id = ++v7id; v7pending.set(id, { res, rej }); v7w.postMessage({ id, cmd, args }); });
+function onV7Progress(p) {
+  if (p.kind === 'v7load') { $('v7prog').style.width = `${(100 * p.done).toFixed(1)}%`; $('v7s').textContent = `Downloading vertex 7 from this site: ${(100 * p.done).toFixed(0)}% of 358 MB. Your notes are not sent.`; }
+  if (p.kind === 'v7embed') { $('v7prog').style.width = `${(100 * p.done / p.of).toFixed(1)}%`; $('v7s').textContent = `Vertex 7 is reading your notes: ${p.done} of ${p.of}.`; }
+}
+async function doV7() {
+  if (!S.info || !S.info.read) { say('Index and read your notes first; vertex 7 then reads them too.'); return; }
+  $('bV7').disabled = true; S.v7.state = 'loading';
+  try {
+    $('v7s').textContent = 'Starting vertex 7…';
+    await v7call('load', { base: new URL('../femto-cube-vertex7/', location.href).href });
+    const need = await call('v7need');
+    for (let i = 0; i < need.length; i += 8) {
+      const part = need.slice(i, i + 8), vecs = await v7call('embed', { texts: part.map((x) => x.text) });
+      await call('v7notes', { vecs: vecs.map((v, k) => ({ id: part[k].id, q: v.q, s: v.s })) });
+      $('v7prog').style.width = `${(100 * Math.min(need.length, i + 8) / need.length).toFixed(1)}%`; $('v7s').textContent = `Vertex 7 is reading your notes: ${Math.min(need.length, i + 8)} of ${need.length}.`;
+    }
+    S.v7.state = 'ready'; $('v7s').textContent = 'Vertex 7 is loaded and has read your notes. When the tiny node is unsure, it reads the question and the big node answers with it.'; $('v7prog').style.width = '100%';
+  } catch (e) { S.v7.state = 'off'; $('v7s').textContent = `Vertex 7 did not load: ${e.message}`; $('bV7').disabled = false; }
+}
 async function doByok() {
   const url = $('kUrl').value.trim().replace(/\/$/, ''), key = $('kKey').value, model = $('kModel').value.trim(), L = S.last;
   if (!L) { $('byokOut').textContent = 'Ask the mind first; this sends that note and its nearest notes.'; return; }
@@ -184,7 +253,7 @@ async function doCold() {
   if (!r) return;
   S.info = r; S.curve = []; drawMem(); S.connected = false; $('bPeer').textContent = 'Connect a second node';
   say('The mind has forgotten everything it read (the planner keeps what it learned from practising). Press “Plan, then ask” and watch it decide what to read first.');
-  enable(['bAsk', 'bPeer', 'bExport'], false); enable(['bRead'], true);
+  enable(['bAsk', 'bRecall', 'bV7', 'bPeer', 'bExport'], false); enable(['bRead'], true);
 }
 async function doPeer() {
   if (!S.connected) {
@@ -220,7 +289,7 @@ async function doLoad(file) {
   if (r.error) { say(r.error); return; }
   S.info = r; S.connected = false; $('bPeer').textContent = 'Connect a second node';
   say(`Loaded ${file.name}: ${r.items} notes, ${r.read} read, ${fmt(r.chars)} characters carried in memory${r.hasWorld ? ', a trained planner' : ''}. It continues exactly where it stopped.`);
-  enable(['bRead', 'bAsk', 'bExport', 'bPeer'], true); enable(['bPractise', 'bCold'], true); enable(['bPlan'], r.hasWorld);
+  enable(['bRead', 'bAsk', 'bRecall', 'bExport', 'bPeer'], true); enable(['bPractise', 'bCold'], true); enable(['bPlan'], r.hasWorld); enable(['bV7'], r.read > 0);
 }
 function runnerText() { return RUNNER_HEAD + '\n' + SOURCES + '\n\n' + RUNNER_TAIL; }
 
@@ -232,7 +301,7 @@ const ready = (async () => {
   $('rejudge').addEventListener('click', rejudge);
   if (startWorker()) {
     $('bIndex').addEventListener('click', doIndex); $('bRead').addEventListener('click', doRead); $('bPractise').addEventListener('click', doPractise);
-    $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bByok').addEventListener('click', doByok); $('bExport').addEventListener('click', doExport);
+    $('bRecall').addEventListener('click', doRecall); $('bV7').addEventListener('click', doV7); $('bAsk').addEventListener('click', doAsk); $('bPlan').addEventListener('click', doPlan); $('bPeer').addEventListener('click', doPeer); $('bCold').addEventListener('click', doCold); $('bByok').addEventListener('click', doByok); $('bExport').addEventListener('click', doExport);
     $('useSample').addEventListener('click', () => { $('notes').value = DATA.sample; say('The sample notes are in. Press Index.'); });
     $('noteFile').addEventListener('change', async (e) => { const parts = []; for (const f of e.target.files) parts.push(`### FILE ${f.name.replace(/\.[^.]+$/, '')}\n\n${await f.text()}`); $('notes').value = parts.join('\n\n'); say(`${e.target.files.length} file(s) loaded, one topic each. Press Index.`); });
     $('loadMind').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) doLoad(f); });

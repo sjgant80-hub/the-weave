@@ -17,7 +17,7 @@ const WORDS = [
 ];
 const para = (t, i) => Array.from({ length: 26 }, (_, k) => WORDS[t][(i * 3 + k * 7 + (k % 3)) % 10]).join(' ') + ` and note ${i}.`;
 const mk = (K, per) => { const items = []; for (let t = 0; t < K; t++) for (let i = 0; i < per; i++) items.push({ id: items.length, topic: t, text: para(t, i) }); return { topics: Array.from({ length: K }, (_, t) => `topic${t}`), items }; };
-const fresh = (K = 3, per = 9, seed = 1) => { const c = mk(K, per); return newMind({ model, topics: c.topics, items: c.items.map((x) => ({ ...x })), seed }); };
+const fresh = (K = 3, per = 9, seed = 1, engine) => { const c = mk(K, per); return newMind({ model, topics: c.topics, items: c.items.map((x) => ({ ...x })), seed, engine }); };
 
 test('the constants the planner and the page rely on', () => {
   assert.deepEqual([READ_CHARS, SPENT_SCALE, PROBE_CHARS, MAX_STEPS], [1000, 5000, 220, 5]);
@@ -181,9 +181,11 @@ test('groupTopics is pinned on fixed corpora (the clustering arithmetic)', () =>
   assert.deepEqual(groupTopics(uneven, 7, 4, 6), [0, 0, 0, 1, 1, 2, 3]);
 });
 test('fams and ready are pinned', () => {
-  const m = fresh(3, 9, 1); readAll(m);
+  const m = fresh(3, 9, 1, 'gated'); readAll(m);
   const f = fams(m), r = ready(m), want = [-0.013207865875163548, -0.008902982348896457, -0.018288187625175444];
   for (let i = 0; i < 3; i++) assert.ok(Math.abs(f[i] - want[i]) < 1e-9, `${f[i]}`);
+  const m2 = fresh(3, 9, 1); readAll(m2); const f2 = fams(m2);   // the default engine is the fast one: the same numbers to within its tolerance
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(f2[i] - want[i]) < 1e-4, `${f2[i]}`);
   assert.deepEqual(r.slice(3), [0, 0]);
   const tm = answer(tinyModel(m.tiny).model, m.probes[0][0].text);
   const expect = Math.max(0, ((tm.probs[0] + answer(tinyModel(m.tiny).model, m.probes[0][1].text).probs[0]) / 2 - 1 / 3) / (1 - 1 / 3));
@@ -223,3 +225,99 @@ test('respond follows a scripted planner: reads, answers, runs out of notes, and
 });
 const q0 = 'the coral reef and the atoll lagoon';
 const keys = [];
+
+import { attachV7, setQuestionV7, v7Ready, recallIndex, turn } from '../src/mind.mjs';
+import { quant } from '../src/v7.mjs';
+const vecOf = (topic, jitter = 0) => quant(Float32Array.from([0, 1, 2, 3, 4, 5].map((j) => (j === topic * 2 ? 1 : 0) + (j === topic * 2 + 1 ? 0.5 : 0) + jitter * Math.sin(j + topic))));
+const withV7 = (m) => { const vecs = new Map(m.items.map((it) => [it.id, vecOf(it.topic, 0.05 * (it.id % 3))])); attachV7(m, vecs); return m; };
+const qText = para(0, 3);
+
+test('attachV7 and setQuestionV7 keep vertex 7\'s readings; v7Ready counts the read notes it has read; bad input is refused', () => {
+  const m = fresh(3, 9, 1); assert.equal(m.v7, null); assert.equal(v7Ready(m), 0);
+  assert.equal(attachV7(m, new Map([[0, vecOf(0)], [1, vecOf(0)]])), m); assert.equal(m.v7.vecs.size, 2); assert.equal(v7Ready(m), 0);
+  readAll(m); assert.equal(v7Ready(m), 2); attachV7(m, new Map([[2, vecOf(0)]])); assert.equal(m.v7.vecs.size, 3); assert.equal(v7Ready(m), 3);
+  m.v7.rd = { x: 1 }; attachV7(m, new Map()); assert.equal(m.v7.rd, null);
+  assert.equal(attachV7(null, new Map()), null); assert.equal(attachV7(m, []), null); assert.equal(attachV7(m, null), null);
+  assert.equal(setQuestionV7(m, 'q', vecOf(1)), m); assert.ok(m.v7.qs.has('q')); assert.equal(setQuestionV7(m, 'r', null), null); assert.equal(setQuestionV7(m, 'r', {}), null); assert.equal(setQuestionV7(fresh(3, 9, 1), 'q', vecOf(1)), null); assert.equal(setQuestionV7(null, 'q', vecOf(1)), null);
+  assert.equal(v7Ready(null), 0);
+});
+test('learn drops the reader; cold keeps vertex 7\'s readings but not the reader', () => {
+  const m = withV7(fresh(3, 9, 1)); readAll(m); m.v7.rd = { x: 1 }; learn(m); assert.equal(m.v7.rd, null);
+  m.v7.rd = { x: 1 }; m.v7.rdN = 5; const c = cold(m); assert.equal(c.v7.vecs, m.v7.vecs); assert.equal(c.v7.qs, m.v7.qs); assert.equal(c.v7.rd, null); assert.equal(c.v7.rdN, 0); assert.equal(cold(fresh(3, 9, 1)).v7, null);
+});
+test('ask, escalated: with vertex 7\'s reading of the question the big node is the blend of its own answer and vertex 7\'s vote; without it, the big node as before', () => {
+  const m = withV7(fresh(3, 9, 1)); readAll(m);
+  const plain = ask(m, qText, { force: 'big' }); assert.equal(plain.big.v7, null);
+  setQuestionV7(m, qText, { ...vecOf(2), T: 10 });   // vertex 7 says: topic 2
+  const o = ask(m, qText, { force: 'big' }); assert.equal(o.escalated, true); assert.equal(o.big.v7.topic, 2); assert.ok(o.big.v7.p > 0.9);
+  assert.ok(Math.abs(o.big.p - (plain.big.p * 0 + o.p)) < 1e-12); assert.notDeepEqual(o.big, plain.big);
+  assert.equal(o.topic, o.big.topic);
+  const tinyOnly = ask(m, qText, { force: 'tiny' }); assert.equal(tinyOnly.big, null); assert.equal(tinyOnly.escalated, false);
+  // vertex 7 voted the other way: the blend moves toward it relative to the plain answer
+  const flip = withV7(fresh(3, 9, 1)); readAll(flip); setQuestionV7(flip, qText, vecOf(1));
+  const f = ask(flip, qText, { force: 'big' }); assert.ok(f.big.p !== plain.big.p);
+  // a mind whose read notes vertex 7 has barely read does not use it
+  const few = fresh(3, 9, 1); readAll(few); attachV7(few, new Map([[0, vecOf(0)]])); setQuestionV7(few, qText, vecOf(2)); assert.equal(ask(few, qText, { force: 'big' }).big.v7, null);
+});
+test('the reader is fitted once per set of notes and refitted when more notes are read', () => {
+  const m = withV7(fresh(3, 9, 1)); readAll(m); setQuestionV7(m, qText, vecOf(0)); ask(m, qText, { force: 'big' });
+  const rd = m.v7.rd; assert.ok(rd); assert.equal(m.v7.rdN, 27); ask(m, qText, { force: 'big' }); assert.equal(m.v7.rd, rd);
+  const m2 = withV7(fresh(3, 9, 1)); readItems(m2, m2.items.slice(0, 12), true); setQuestionV7(m2, qText, vecOf(0)); ask(m2, qText, { force: 'big' }); assert.equal(m2.v7.rdN, 12); const rd2 = m2.v7.rd;
+  readItems(m2, m2.items.slice(12, 20), true); ask(m2, qText, { force: 'big' }); assert.equal(m2.v7.rdN, 20); assert.notEqual(m2.v7.rd, rd2);
+});
+test('ops count vertex 7\'s reading of the question when it has one, from its token count (or the length over four)', () => {
+  const m = withV7(fresh(3, 9, 1)); readAll(m); const base = ops(m, qText);
+  setQuestionV7(m, qText, { ...vecOf(0), T: 50 }); const withT = ops(m, qText); assert.equal(withT.tiny, base.tiny); assert.equal(withT.big - base.big, 3 * (12 * 1024 * 1024 * 50 + 2 * 50 * 50 * 1024));
+  setQuestionV7(m, qText, vecOf(0)); const noT = ops(m, qText); assert.equal(noT.big - base.big, 3 * (12 * 1024 * 1024 * Math.ceil(qText.length / 4) + 2 * Math.ceil(qText.length / 4) ** 2 * 1024));
+});
+test('turn: the planner answers, the notes are searched and the best quoted and named, and the memory then reads the question and that note', async () => {
+  const m = fresh(3, 9, 1); readAll(m); await practise(m, { episodes: 3, steps: 20, seed: 4 });
+  const q = 'polyps atoll lagoon limestone', before = m.mem.turns, chars0 = m.mem.chars, snap0 = JSON.stringify(Array.from(m.mem.snap.M1.slice(0, 20)));
+  const r = await turn(m, q, { key: 3 });
+  assert.equal(r.recall.refused, false); assert.equal(m.items.find((x) => x.id === r.recall.source.id).topic, 0); assert.ok(r.recall.quote.length > 0); assert.ok(m.items.find((x) => x.id === r.recall.source.id).text.includes(r.recall.quote));
+  assert.equal(r.wrote.length, 2); assert.equal(m.mem.turns - before >= 2, true); assert.ok(m.mem.chars > chars0); assert.notEqual(JSON.stringify(Array.from(m.mem.snap.M1.slice(0, 20))), snap0);
+  assert.ok(r.answer && typeof r.answer.topic === 'number'); assert.ok(Array.isArray(r.trace));
+  const no = await turn(m, 'zebra lion moon sun', { key: 3 }); assert.equal(no.recall.refused, true); assert.equal(no.wrote.length, 1);
+  assert.equal(recallIndex(m), recallIndex(m)); assert.equal(recallIndex(m).n, 27); const ix = recallIndex(m); m.items.push({ id: 99, topic: 0, text: 'a new note about coral' }); assert.notEqual(recallIndex(m), ix); assert.equal(recallIndex(m).n, 28);
+});
+test('turn is deterministic: two minds, the same question, the same answer and the same carried memory', async () => {
+  const mk2 = async () => { const m = fresh(3, 9, 1); readAll(m); await practise(m, { episodes: 3, steps: 20, seed: 4 }); return m; };
+  const a = await mk2(), b = await mk2(), ra = await turn(a, 'coral lagoon reef', { key: 3 }), rb = await turn(b, 'coral lagoon reef', { key: 3 });
+  assert.equal(JSON.stringify(ra.recall), JSON.stringify(rb.recall)); assert.equal(JSON.stringify(Array.from(a.mem.snap.M1)), JSON.stringify(Array.from(b.mem.snap.M1)));
+});
+
+import { readItemsWith } from '../src/mind.mjs';
+import { read as memReadFn } from '../src/memory.mjs';
+test('readItemsWith: the same reading and bookkeeping as readItems, through a reader that may be async', async () => {
+  const a = fresh(3, 9, 1), b = fresh(3, 9, 1), items = a.items.slice(0, 5), calls = [];
+  const ra = readItems(a, items, true), rb = await readItemsWith(b, b.items.slice(0, 5), true, async (mem, text) => { calls.push(text.length); return memReadFn(mem, text); });
+  assert.deepEqual(rb, ra); assert.deepEqual(b.readIds, a.readIds); assert.equal(b.spent, a.spent); assert.equal(calls.length, 5); assert.equal(JSON.stringify(Array.from(b.mem.snap.M1)), JSON.stringify(Array.from(a.mem.snap.M1)));
+  assert.equal(b.tiny.seen, 5);
+  const c = fresh(3, 9, 1); const rc = await readItemsWith(c, c.items.slice(0, 3), false, () => null); assert.deepEqual(rc, { bits: 0, n: 0 }); assert.equal(c.tiny.seen, 0); assert.equal(c.readIds.length, 3);
+  assert.deepEqual(await readItemsWith(fresh(3, 9, 1), [], true, memReadFn), { bits: 0, n: 0 });
+  const d = fresh(3, 9, 1); await readItemsWith(d, d.items.slice(0, 2), true, (m, t) => ({ bits: 2, n: 10 })); assert.equal((await readItemsWith(fresh(3, 9, 1), fresh(3, 9, 1).items.slice(0, 2), false, () => ({ bits: 2, n: 10 }))).bits, 2);
+});
+
+import { fitReader as fitR, readerAnswer as readA } from '../src/v7.mjs';
+import { fromProbs as fromP, bigAnswer } from '../src/tiny.mjs';
+import { reading } from '../src/text.mjs';
+test('the blend is the mean of the in-tab big node and vertex 7\'s vote, not either alone', () => {
+  const m = withV7(fresh(3, 9, 1)); readAll(m);
+  ask(m, qText, { force: 'big' });
+  const rd = m.items.filter((x) => m.readIds.includes(x.id)), plain = bigAnswer(m.big.model, rd, qText, 3), reader = fitR(rd.map((x) => m.v7.vecs.get(x.id)), rd.map((x) => x.topic), 3);
+  setQuestionV7(m, qText, vecOf(1, 0.2)); const vote = readA(reader, m.v7.qs.get(qText));
+  assert.ok(vote.some((p, i) => Math.abs(p - plain.probs[i]) > 0.05));   // the two disagree, so the mean is neither
+  const want = fromP(plain.probs.map((p, i) => (p + vote[i]) / 2)), got = ask(m, qText, { force: 'big' });
+  assert.equal(got.big.topic, want.top); assert.ok(Math.abs(got.big.p - want.p) < 1e-9); assert.ok(Math.abs(got.big.h - want.h) < 1e-9); assert.ok(Math.abs(got.p - want.p) < 1e-9);
+  const vOnly = fromP(vote), pOnly = fromP(plain.probs); assert.ok(Math.abs(got.big.p - vOnly.p) > 1e-3 && Math.abs(got.big.p - pOnly.p) > 1e-3);
+});
+test('vertex 7 is used from exactly two read notes a topic, and not from fewer', () => {
+  const mk3 = (n) => { const m = withV7(fresh(3, 9, 1)); readItems(m, m.items.slice(0, n), true); setQuestionV7(m, qText, vecOf(2)); return ask(m, qText, { force: 'big' }); };
+  assert.equal(mk3(5).big.v7, null); assert.notEqual(mk3(6).big.v7, null); assert.notEqual(mk3(7).big.v7, null);
+});
+test('a turn writes the note it quoted: the characters it wrote are that note\'s', async () => {
+  const m = fresh(3, 9, 1); readAll(m); await practise(m, { episodes: 3, steps: 20, seed: 4 });
+  const r = await turn(m, 'polyps atoll lagoon limestone', { key: 3 }), note = m.items.find((x) => x.id === r.recall.source.id);
+  assert.equal(r.wrote[0].chars, reading('polyps atoll lagoon limestone').length); assert.equal(r.wrote[1].chars, reading(note.text).length);
+  const other = m.items.find((x) => x.id !== note.id && reading(x.text).length !== reading(note.text).length); assert.ok(other);
+});
