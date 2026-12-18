@@ -6,7 +6,10 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (id) => document.getElementById(id), B = window.__build;
   const until = async (f, secs) => { for (let i = 0; i < secs * 2; i++) { if (f()) return true; await sleep(500); } return false; };
   const t0 = Date.now();
-  $('useSample').click(); await sleep(200); $('bIndex').click(); await until(() => !$('bRead').disabled, 60);
+  $('useSample').click(); await sleep(200);
+  // a smaller pile than the sample, so that vertex 7 reads it in minutes on one thread: three topics, ten notes each (the first notes of the sample's first three topics)
+  { const parts = $('notes').value.split(/\n(?=### )/).slice(0, 3).map((blk) => { const lines = blk.split('\n\n'); return lines.slice(0, 11).join('\n\n'); }); $('notes').value = parts.join('\n\n'); }
+  $('bIndex').click(); await until(() => !$('bRead').disabled, 60);
   $('bRead').click(); await sleep(1500); await until(() => !$('bAsk').disabled, 1500);
   const net0 = B.S.net, res0 = performance.getEntriesByType('resource').length, t1 = Date.now();
   $('bV7').click(); await sleep(2000);

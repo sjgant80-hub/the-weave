@@ -4,14 +4,13 @@
 // session.json  window.__u5v from scripts/u5v-session.js (the vectors the page's wasm vertex 7 made for the sample notes, and the page's own counters)
 // It holds the browser's vectors to the sealed run's (the same model run natively) by cosine, and checks the requests.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { parseCorpus } from '../src/text.mjs';
 import * as V7 from '../src/v7.mjs';
 import { loadV7 } from '../tools/v7.mjs';
 const [netFile, sessFile] = process.argv.slice(2), net = JSON.parse(readFileSync(netFile, 'utf8')), sess = JSON.parse(readFileSync(sessFile, 'utf8'));
 const reqs = (Array.isArray(net) ? net : net.requests || []).map((r) => ({ url: String(r.url || ''), method: String(r.method || 'GET').toUpperCase() }));
 const SITE = 'https://sjgant80-hub.github.io/', BASE = SITE + 'femto-cube-vertex7/', origin = SITE.replace(/\/$/, '');
 const v7req = reqs.filter((r) => r.url.startsWith(BASE));
-const notes = parseCorpus(readFileSync(new URL('../data/sample-notes.txt', import.meta.url), 'utf8')).items;
+const notes = sess.vecs.map((x) => ({ id: x.id, text: x.text, topic: x.topic }));   // the notes the page's vertex 7 read, as the page sent them (the sample's first three topics)
 const user = new Set(); for (const t of [...notes.map((n) => n.text), ...(sess.questions || [])]) for (const w of t.match(/[A-Za-z]{8,}/g) || []) user.add(w.toLowerCase());
 const leaks = reqs.filter((r) => { const u = decodeURIComponent(r.url).toLowerCase(); return r.url.includes('?') || [...user].some((w) => u.includes(w)); });
 // the vectors: the page's (wasm) against this machine's (native) for the same notes

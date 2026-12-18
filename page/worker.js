@@ -115,7 +115,7 @@ const handlers = {
     await setupEngines(m, texts[0], 0);
     return { adapter: 1, texts: rows.length, rows, agree: rows.every((x) => x.ok) ? 1 : 0, maxLoss: Math.max(...rows.map((x) => x.loss)), maxState: Math.max(...rows.map((x) => x.state)), fallback: !badOn && cpuStill && !!r && mind.mem.chars > before ? 1 : 0, shared: g.shared };
   },
-  async v7dump() { return mind.v7 ? [...mind.v7.vecs].map(([id, v]) => ({ id, s: v.s, text: mind.items.find((x) => x.id === id).text.slice(0, 40), q: Array.from(v.q) })) : []; },
+  async v7dump() { return mind.v7 ? [...mind.v7.vecs].map(([id, v]) => ({ id, s: v.s, text: mind.items.find((x) => x.id === id).text, topic: mind.items.find((x) => x.id === id).topic, q: Array.from(v.q) })) : []; },
   async v7notes({ vecs }) { MIND.attachV7(mind, new Map(vecs.map((v) => [v.id, { q: v.q, s: v.s }]))); return { have: mind.v7.vecs.size, ready: MIND.v7Ready(mind) }; },
   async v7q({ text, vec }) { MIND.setQuestionV7(mind, text, { q: vec.q, s: vec.s, T: vec.T }); return { ok: true }; },
   async respond({ text }) {
