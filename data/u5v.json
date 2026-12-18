@@ -1,0 +1,80 @@
+{
+ "requests": 10,
+ "nonGet": 0,
+ "offSite": 0,
+ "userTextInUrls": 0,
+ "afterLoadCalls": 0,
+ "cosMin": 0.9989808211312131,
+ "cosMean": 0.9997300479935115,
+ "sameTop": 1,
+ "notesCompared": 5,
+ "topsCompared": 5,
+ "bytes": null,
+ "files": [
+  "manifest.json",
+  "tok/vocab.json",
+  "tok/merges.txt",
+  "model/v7-int8.part0",
+  "model/v7-int8.part1",
+  "model/v7-int8.part2",
+  "model/v7-int8.part3",
+  "ort/ort-wasm-simd-threaded.wasm",
+  "ort/ort.wasm.min.mjs",
+  "ort/ort-wasm-simd-threaded.mjs"
+ ],
+ "loadMs": 149735,
+ "status": "Vertex 7 is loaded and has read your notes. When the tiny node is unsure, it reads the question and the big node answers with it.",
+ "answers": [
+  {
+   "ms": 1908,
+   "netDuring": 0,
+   "status": "Quoted Coral Reefs (pg2690) · note 0, in 1.78 s.",
+   "route": "TINY Coral Reefs 100% · entropy 0.00 vs gate 0.45 → SETTLED"
+  },
+  {
+   "ms": 859,
+   "netDuring": 0,
+   "status": "It does not have that in your notes, and it says so.",
+   "route": "TINY Coral Reefs 100% · entropy 0.00 vs gate 0.38 → SETTLED"
+  },
+  {
+   "ms": 816,
+   "netDuring": 0,
+   "status": "It does not have that in your notes, and it says so.",
+   "route": "TINY It Never Can Happen Again 100% · entropy 0.00 vs gate 0.32 → SETTLED"
+  }
+ ],
+ "at": "2026-12-18T06:16:16.979Z",
+ "wasmParity": {
+  "rows": [
+   {
+    "id": 0,
+    "pageVsWasm": 1,
+    "pageVsNative": 0.9989808211312131
+   },
+   {
+    "id": 6,
+    "pageVsWasm": 1,
+    "pageVsNative": 1
+   },
+   {
+    "id": 12,
+    "pageVsWasm": 1,
+    "pageVsNative": 0.999669418836344
+   },
+   {
+    "id": 18,
+    "pageVsWasm": 1,
+    "pageVsNative": 1
+   },
+   {
+    "id": 24,
+    "pageVsWasm": 1,
+    "pageVsNative": 1
+   }
+  ],
+  "cosMinPageVsWasm": 1,
+  "cosMinPageVsNative": 0.9989808211312131,
+  "note": "the page is bit-for-bit onnxruntime-web wasm; the native runtime differs from wasm in the int8 dynamic quantisation on some notes"
+ }
+}

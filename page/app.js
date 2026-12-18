@@ -27,13 +27,14 @@ const CAUSES = {
   U8: 'See the numbers beside the claim: the question terms the notes lack are what the refusal looks at, and a question made of common words found in one of your notes is answered from it.',
   U9: 'The bar is on this machine in one run; the page measures its own turn and shows it under every answer.',
   U10: 'The GPU path needs a browser with WebGPU; where it is missing the page reads on the CPU and says so.',
-  U5V: 'See the requests recorded beside the claim.',
+  U5V: 'The page runs vertex 7 on onnxruntime-web (one wasm thread) and its vectors are, note for note, what that runtime gives in node (cosine 1). The sealed run\'s vectors were made by onnxruntime-node, whose int8 arithmetic rounds differently on some notes: the worst of the five notes compared is 0.99898 against the bar\'s 0.999, and the reader gives the same answer on all five. Every other check of the claim passed: only GET requests, only for vertex 7\'s files on this site, none of your text in an address, no call afterwards. Next: seal vertex 7\'s readings with the wasm runtime the page runs.',
 };
 const bind = (k, v) => { for (const e of document.querySelectorAll(`[data-bind="${k}"]`)) e.innerHTML = v; };
 function extras() {
   const r = S.run, u2 = r && r.u2, u3 = r && r.u3;
   bind('tinyBytes', u2 ? `${fmt(u2.tinyBytes)} bytes` : 'a few kilobytes'); bind('bigBytes', u2 ? `${fmt(u2.bigBytes)} bytes` : 'about 130 kilobytes');
   bind('escShare', u2 ? pct(u2.escalated / u2.n) : 'minority'); bind('readShare', u3 ? `${(100 * u3.meanSpent / u3.readAllChars).toFixed(1)}%` : 'a small part');
+  const u10 = r && r.u10; bind('gpuNote', u10 ? `On the ${u10.adapterInfo ? u10.adapterInfo.vendor + ' ' + u10.adapterInfo.architecture : 'GPU'} of the measuring machine, ${u10.texts} texts read on WebGPU and on the gated CPU kernel agreed to ${u10.maxLoss.toExponential(1)} in every character's loss and ${u10.maxState.toExponential(1)} in the carried memory, and a GPU made to disagree put the CPU back. Speed: a note took ${u10.gpuMs.toFixed(0)} ms on the GPU, ${u10.cpuMs.toFixed(0)} ms on the fast CPU kernel and ${u10.gatedMs.toFixed(0)} ms on the gated kernel: here the two are level, so the page reads on whichever of them is faster at load.` : 'Not measured yet.');
   const u9 = r && r.u9; bind('readSpeedup', u9 ? `${(u9.readRate / u9.baselineReadRate).toFixed(1)}×` : 'several times'); bind('turnTime', u9 ? `${u9.median.toFixed(2)} s (median; the round-2 turn took ${u9.baselineMedian.toFixed(2)} s)` : 'a second or two');
   bind('opsShare', u2 ? pct(u2.opsGate / u2.opsBig) : 'a fraction'); bind('netFull', S.run && S.run.u5 ? `${S.run.u5.calls} (measured over ${S.run.u5.actions} actions on the live page)` : 'no');
   bind('netCalls', S.run && S.run.u5 ? String(S.run.u5.calls) : 'no');
