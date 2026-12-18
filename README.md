@@ -2,42 +2,38 @@
 
 # The Weave
 
-One sovereign mind in your browser, built from five live, sealed products. Load your own notes: it remembers what it
-reads, answers cheap and asks a bigger node only when unsure, plans before it acts, and talks to a second node in a
-private tongue. Nothing leaves your device. Export the whole trained mind as one file and run it offline.
+One private mind in your browser that **learns you and remembers you**. Load your own notes: it quotes the one that answers
+your question, word for word, and names it, or says your notes do not hold it. It learns your material as it reads (test-time
+training), hands the questions it is unsure of to a bigger reader (femto-cube's vertex 7, loaded on request), plans before it
+acts, talks to a second node in a private tongue, and exports the whole trained mind as one file that reloads offline.
+Nothing leaves your device.
 
-| | the sealed run, on books nothing was trained on |
-| --- | --- |
-| **U1 · memory** | sealing now |
-| **U2 · router** | sealing now |
-| **U3 · planner** | sealing now |
-| **U4 · export** | sealing now |
-| **U5 · sovereign** | sealing now |
-| **U6 · tongue** | sealing now |
-| **U7 · alignment** | sealing now |
+<!--CLAIMS-->
 
 The claims were registered in [CLAIMS.md](CLAIMS.md) and frozen in [SEAL.json](SEAL.json) before the run. The verdicts
 and the numbers are on the live page, worked out in your browser from [data/run.json](data/run.json).
 
-## The five organs
+## The organs
 
 | Organ | Its job in the mind | Status |
 | --- | --- | --- |
-| [live-weights](https://sjgant80-hub.github.io/live-weights/) | memory: a layer that rewrites its own weights as it reads | fused (U1, U3) |
-| [femto-cube](https://sjgant80-hub.github.io/femto-cube/) | router: a kilobyte node answers, a bigger one only when unsure | fused (U2) |
+| [live-weights](https://sjgant80-hub.github.io/live-weights/) | memory: a layer that rewrites its own weights as it reads; on WebGPU when the GPU agrees with the CPU kernel and is faster | fused (U1, U3, U10) |
+| [femto-cube](https://sjgant80-hub.github.io/femto-cube/) | router: a kilobyte node answers; the unsure go to **vertex 7**, its bigger reader | fused (U2, U5V) |
 | [world-engine](https://sjgant80-hub.github.io/world-engine/) | planner: imagine futures in a world model, pick the best | fused (U3) |
 | [emergent-language](https://sjgant80-hub.github.io/emergent-language/) | tongue: a compact private code two nodes grow | fused (U6) |
 | [platonic-stitch](https://sjgant80-hub.github.io/platonic-stitch/) | alignment: two encoders joined by one rotation | fused (U7) |
+| grounded recall (kar-grounded-chat's kernel, ported) | quote the note that answers, or say the notes do not hold it | fused (U8) |
 
-Left out on purpose: live-weights' WebGPU kernel (this memory's fast weights are 128 KB, the kernel's workgroup memory holds 32 KB, so
-the memory reads on the gated CPU kernel), and femto-cube's downloaded vertex 7 and WebLLM (the page downloads nothing after it loads). An
-optional bring-your-own-key box was added after the seal; it is shut until filled in, and U5 was measured with it shut, on the final page.
+Round 3 changes: vertex 7's third layer, read as an encoder, is the reader the unsure question is handed to (the fix for round 1's red U2: the in-tab big
+node was wrong where the tiny node was wrong; vertex 7 is a different reader); the answer to a question is the user's own sentence, quoted; the memory
+reads on a faster kernel and, where the browser has WebGPU and it agrees with the CPU kernel, on the GPU. What is partial is listed in CLAIMS.md ("What was shrunk").
 
 ```
 node --test test/*.test.mjs                 # every kernel's tests, the page build, the house standard
 node scripts/make-page.mjs                  # build index.html and dist/weave-runner.mjs
 node scripts/seal.mjs                       # freeze kernels, claims, corpus tools and the model before the sealed run
-node scripts/sealed-run.mjs                 # the sealed run → data/run.json
+node scripts/v7-embed.mjs --set fresh      # vertex 7's reading of every note of a set (held by SHA-256 in the seal)
+node scripts/sealed-run.mjs --set fresh     # the sealed run → data/run.json
 node dist/weave-runner.mjs mind.json --ask "a note to file"      # the offline runner: no packages, no network
 ```
 
@@ -45,7 +41,8 @@ node dist/weave-runner.mjs mind.json --ask "a note to file"      # the offline r
 
 - `vendor/organs/`: the five organs' gated kernels, byte for byte, pinned by SHA-256 in `SOURCE.json`.
 - `src/`: the wiring, each file a mutation-gated kernel: `text` (notes and topics), `tiny` (the router's two nodes),
-  `memory` (the carried state), `plan` (the world model and the planner), `mind` (the whole mind), `peer` (the second
+  `v7` (vertex 7 as an encoder, and the reader), `recall` (grounded recall), `fastmem` (the memory arithmetic, held to the gated kernel), `gpucheck`
+  (the GPU held to the CPU), `memory` (the carried state), `plan` (the world model and the planner), `mind` (the whole mind), `peer` (the second
   node, the rotation, the tongue), `bundle` (the export), `claims` (the judge), `codec`.
 - `page/`: the single-file page; the mind runs in a worker built from the same kernels.
 - `tools/train_memory.py`: the memory model's outer loop on a GPU (public-domain books only);
