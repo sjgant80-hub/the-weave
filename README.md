@@ -8,7 +8,22 @@ training), hands the questions it is unsure of to a bigger reader (femto-cube's 
 acts, talks to a second node in a private tongue, and exports the whole trained mind as one file that reloads offline.
 Nothing leaves your device.
 
-<!--CLAIMS-->
+| the sealed run, on a fresh set of books nothing was trained on | verdict |
+| --- | --- |
+| **U1 · The memory is carried between turns** | pass |
+| **U1R · It recalls what it read in earlier turns** | **red, kept** |
+| **U2 · The router escalates only when unsure** | pass |
+| **U3 · The planner uses the memory** | pass |
+| **U4 · The export reloads the whole mind** | pass |
+| **U5 · Nothing leaves the device** | pass |
+| **U6 · Agents talk in a private tongue** | pass |
+| **U7 · A second node joins by one rotation** | pass |
+| **U8 · Grounded recall: it quotes your notes, or says it has nothing** | pass |
+| **U9 · Speed: a grounded turn in seconds** | pass |
+| **U10 · The memory on the GPU agrees with the memory on the CPU** | pass |
+| **U5V · Loading vertex 7 sends none of your data** | **red, kept** |
+
+The numbers behind each verdict are on the live page and in [data/run.json](data/run.json), [data/u5.json](data/u5.json), [data/u10.json](data/u10.json) and [data/u5v.json](data/u5v.json). The frozen secondary check on round 1's own set is [data/run-frozen.json](data/run-frozen.json).
 
 The claims were registered in [CLAIMS.md](CLAIMS.md) and frozen in [SEAL.json](SEAL.json) before the run. The verdicts
 and the numbers are on the live page, worked out in your browser from [data/run.json](data/run.json).
@@ -22,7 +37,7 @@ and the numbers are on the live page, worked out in your browser from [data/run.
 | [world-engine](https://sjgant80-hub.github.io/world-engine/) | planner: imagine futures in a world model, pick the best | fused (U3) |
 | [emergent-language](https://sjgant80-hub.github.io/emergent-language/) | tongue: a compact private code two nodes grow | fused (U6) |
 | [platonic-stitch](https://sjgant80-hub.github.io/platonic-stitch/) | alignment: two encoders joined by one rotation | fused (U7) |
-| grounded recall (kar-grounded-chat's kernel, ported) | quote the note that answers, or say the notes do not hold it | fused (U8) |
+| grounded recall (kar-grounded-chat's kernel, ported) | quote the note which answers, or say the notes do not hold it | fused (U8) |
 
 Round 3 changes: vertex 7's third layer, read as an encoder, is the reader the unsure question is handed to (the fix for round 1's red U2: the in-tab big
 node was wrong where the tiny node was wrong; vertex 7 is a different reader); the answer to a question is the user's own sentence, quoted; the memory
