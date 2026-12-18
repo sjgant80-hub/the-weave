@@ -6,6 +6,9 @@
 // vectors go back by message.
 let session = null, tok = null, ort = null, busy = false;
 const post = (m) => self.postMessage(m);
+// every fetch this worker makes, with its method, kept so the page can show exactly what vertex 7 asked the network for (the worker's own resource timeline is kept beside it)
+const NETLOG = [];
+{ const raw = self.fetch.bind(self); self.fetch = (u, o) => { NETLOG.push({ url: String((u && u.url) || u), method: String((o && o.method) || (u && u.method) || 'GET').toUpperCase() }); return raw(u, o); }; }
 const CACHE = 'the-weave-vertex7-r3';
 async function get(base, path) {
   const url = base + path;
@@ -14,6 +17,7 @@ async function get(base, path) {
 }
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 const handlers = {
+  async net() { return { fetches: NETLOG.slice(), entries: performance.getEntriesByType('resource').map((e) => ({ url: e.name, type: e.initiatorType, bytes: e.transferSize })) }; },
   async load({ base }) {
     if (session) return { ready: true };
     const man = await (await get(base, 'manifest.json')).json();

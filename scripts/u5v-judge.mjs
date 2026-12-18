@@ -1,13 +1,15 @@
 // u5v-judge.mjs — makes data/u5v.json (claim U5V) from what the browser saw.
-//   node scripts/u5v-judge.mjs <network.json> <session.json>
-// network.json  the browser's own log of every request the page and its workers made during the session (a list of { url, method, ... })
-// session.json  window.__u5v from scripts/u5v-session.js (the vectors the page's wasm vertex 7 made for the sample notes, and the page's own counters)
+//   node scripts/u5v-judge.mjs <session.json> [network.json]
+// session.json  window.__u5v from scripts/u5v-session.js: the vectors the page's wasm vertex 7 made for the notes it read, the page's own counters, and the vertex-7
+//               worker's own record of every fetch it made (with its method) and its resource timeline
+// network.json  optional: the browser tool's log of the main thread's requests (a list of { url, method })
 // It holds the browser's vectors to the sealed run's (the same model run natively) by cosine, and checks the requests.
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as V7 from '../src/v7.mjs';
 import { loadV7 } from '../tools/v7.mjs';
-const [netFile, sessFile] = process.argv.slice(2), net = JSON.parse(readFileSync(netFile, 'utf8')), sess = JSON.parse(readFileSync(sessFile, 'utf8'));
-const reqs = (Array.isArray(net) ? net : net.requests || []).map((r) => ({ url: String(r.url || ''), method: String(r.method || 'GET').toUpperCase() }));
+const [sessFile, netFile] = process.argv.slice(2), sess = JSON.parse(readFileSync(sessFile, 'utf8')), net = netFile ? JSON.parse(readFileSync(netFile, 'utf8')) : [];
+const seen = new Set(), reqs = [];
+for (const r of [...(sess.net.fetches || []), ...(sess.net.entries || []).map((e) => ({ url: e.url, method: 'GET' })), ...(Array.isArray(net) ? net : net.requests || [])]) { const k = String(r.url || '') + ' ' + String(r.method || 'GET').toUpperCase(); if (!seen.has(k)) { seen.add(k); reqs.push({ url: String(r.url || ''), method: String(r.method || 'GET').toUpperCase() }); } }
 const SITE = 'https://sjgant80-hub.github.io/', BASE = SITE + 'femto-cube-vertex7/', origin = SITE.replace(/\/$/, '');
 const v7req = reqs.filter((r) => r.url.startsWith(BASE));
 const notes = sess.vecs.map((x) => ({ id: x.id, text: x.text, topic: x.topic }));   // the notes the page's vertex 7 read, as the page sent them (the sample's first three topics)

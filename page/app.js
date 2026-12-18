@@ -317,4 +317,4 @@ const ready = (async () => {
   if (document.fonts && document.fonts.load) { try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => null))); await document.fonts.ready; } catch { /* no font API */ } }
   armAudit();
 })();
-window.__build = { ready, S, render, rejudge, call, runnerText, doIndex, doRead, doPractise, doAsk, doPlan, doPeer, doExport };
+window.__build = { ready, S, render, rejudge, call, v7call, runnerText, doIndex, doRead, doPractise, doAsk, doPlan, doPeer, doExport };
