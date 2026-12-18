@@ -1,0 +1,99 @@
+{
+ "v": "the-weave-client-walk/1",
+ "at": "2026-12-18T07:29:10.419Z",
+ "page": "https://sjgant80-hub.github.io/the-weave/",
+ "words": 4458,
+ "reader": "a language model running on this machine (a public 7B base model through a local runtime; no page text left the machine)",
+ "personas": [
+  {
+   "role": "CEO",
+   "what_it_is": "A self-contained AI that learns from and answers questions based on the user's own notes, without sending any data out.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The exact process of how the planner learns and makes plans is not fully clear from the description."
+   ],
+   "unsupported_claims": [
+    "The claim about the memory reading your notes at least 2× faster than the round-2 mechanism lacks supporting evidence."
+   ]
+  },
+  {
+   "role": "CFO",
+   "what_it_is": "A self-contained AI system that learns from notes and answers questions based on those notes, without sending any data to external servers.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The process of how the planner learns and makes decisions",
+    "The exact mechanism of the gate and big node interaction"
+   ],
+   "unsupported_claims": [
+    "The claim that the memory's carried state is ahead of both frozen and reset states without specific numbers or comparisons"
+   ]
+  },
+  {
+   "role": "COO",
+   "what_it_is": "A tool that learns from your notes, answers questions based on those notes, and keeps everything local without sending data to a server.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The part about the 'femto-cube' and how it works with the 'big node' is a bit unclear."
+   ],
+   "unsupported_claims": [
+    "The claim that the memory's familiarity does not change choices at this scale is not backed by any evidence."
+   ]
+  },
+  {
+   "role": "CTO / CISO",
+   "what_it_is": "A self-contained AI system that learns from notes provided by the user, without sending any data to external servers, and can answer questions based on those notes.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The exact process of how the planner learns and makes plans",
+    "The role of the 'round-3' additions and how they fit into the overall system"
+   ],
+   "unsupported_claims": [
+    "The claim that the memory's carried state reads held-out notes in fewer bits per character than the frozen state without any numerical evidence"
+   ]
+  },
+  {
+   "role": "Support lead",
+   "what_it_is": "A tool that learns from notes you provide, answering questions by quoting the relevant notes, with an optional bigger model for complex questions.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [
+    "How the tool handles sensitive or confidential information"
+   ],
+   "confusing": [
+    "The exact process of how the planner learns and makes decisions"
+   ],
+   "unsupported_claims": [
+    "No network calls after loading, though the page shows network calls were made during testing"
+   ]
+  },
+  {
+   "role": "Skeptic",
+   "what_it_is": "A self-contained AI system that learns from notes you provide, answering questions based on those notes without sending any data to external servers.",
+   "understood": true,
+   "would_try_it": true,
+   "gaps": [],
+   "confusing": [
+    "The exact process of how the planner learns and makes plans is not fully clear from the description."
+   ],
+   "unsupported_claims": [
+    "The claim that 'Nothing leaves your device' is not backed by a number or evidence, as there are network calls made after loading the page, though they are minimal."
+   ]
+  }
+ ],
+ "fixed": [
+  "the planner in one plain line at the head of 'How it works' (named by all six personas: its process was not clear)",
+  "the page's 'round 3' wording explained: the latest version is the third sealed run, and the three things it adds are in their own table (CTO)",
+  "sensitive material answered under Security and data (Support lead)",
+  "the one door you can open, vertex 7, stated with its measured requests (all GET, this site, none of your text, no call afterwards) so that 'no network calls' and the download are not read as a contradiction (Support lead, Skeptic)"
+ ],
+ "clicked": "Every control (sample, index, read, practise, ask your notes, file a note, load vertex 7, connect the second node, ask it, export, load, forget, plan) was driven on the live page in a real browser by scripts/u5-session.js, u10-session.js and u5v-session.js; all worked. Vertex 7 loaded and read the notes in the browser (U5V); the three questions asked after it were answered by the tiny node alone, so the escalation to vertex 7 itself is measured in the sealed run (U2), not on the live page.",
+ "round": 3
+}
