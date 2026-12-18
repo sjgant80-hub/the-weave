@@ -23,7 +23,7 @@
   <p>Round 3 puts three more things on the same path. <b>Vertex 7</b> (femto-cube's int8 roberta-large, <a href="https://sjgant80-hub.github.io/femto-cube/">its live page</a>) is the reader the router hands its unsure questions to: its model file is used as it ships, with one output field appended so the hidden state of its third layer can be read; the weights are untouched. <b>Grounded recall</b> is the retrieve, ground, quote-or-refuse turn of the grounded-chat kernel (ported as <code>src/recall.mjs</code>, gated). <b>The WebGPU memory</b> is live-weights' own WebGPU kernel with the fast weights in storage buffers (it holds the 128 KB this memory needs); on every load the page reads the same text on the gated CPU kernel and on the GPU, compares every character's loss and the whole carried state, and uses the GPU only if it agrees and is faster.</p>
   <div class="tablewrap"><table class="t"><thead><tr><th>Added in round 3</th><th>Its job</th><th>Claim</th></tr></thead><tbody>
     <tr><td>vertex 7 (femto-cube)</td><td>the reader the big node answers with: it knows English the notes do not teach</td><td>U2, U5V</td></tr>
-    <tr><td>grounded recall</td><td>quote the note that answers, or say the notes do not hold it</td><td>U8</td></tr>
+    <tr><td>grounded recall</td><td>quote the note which answers, or say the notes do not hold it</td><td>U8</td></tr>
     <tr><td>fast kernel</td><td>the same memory arithmetic, looked up and read in row order</td><td>U9</td></tr>
     <tr><td>WebGPU memory</td><td>the memory read on the GPU, held to the CPU kernel on every load</td><td>U10</td></tr>
   </tbody></table></div>
@@ -82,7 +82,7 @@
     <tr><td>CFO</td><td>The router keeps the big model for the <span data-bind="escShare">minority</span> of questions that need it. Measured: the gate spends <span data-bind="opsShare">a fraction</span> of the big node's arithmetic. Use the calculator below with your own numbers.</td></tr>
     <tr><td>COO</td><td>Filing and triage that learns each team's notes in an afternoon. A plan reads <span data-bind="readShare">a small part</span> of the notes to answer, not all of them.</td></tr>
     <tr><td>CTO / CISO</td><td>No server, no key, no upload. The page makes <span data-bind="netCalls">no</span> network calls once loaded; the counter on the page shows it live. One file in, one file out, hashed.</td></tr>
-    <tr><td>Teams</td><td>Ask in plain words and get the note that answers, quoted word for word and named, or an honest "not in your notes". See why the question was routed the way it was.</td></tr>
+    <tr><td>Teams</td><td>Ask in plain words and get the note which answers, quoted word for word and named, or an honest "not in your notes". See why the question was routed the way it was.</td></tr>
   </tbody></table></div>
   <div class="glass" style="text-align:left"><h3>Your cost, from your numbers</h3>
     <p class="hint">Enter what you pay today. The saving is computed from the measured share of questions the router sends to the big model.</p>
