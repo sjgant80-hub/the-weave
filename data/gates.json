@@ -1,12 +1,12 @@
 {
  "witness": "v0.6",
- "total": 231,
- "killed": 202,
+ "total": 474,
+ "killed": 408,
  "clean": true,
  "files": {
   "src/claims.mjs": {
-   "total": 20,
-   "killed": 20,
+   "total": 22,
+   "killed": 22,
    "ignored": 0,
    "clean": true
   },
@@ -23,14 +23,14 @@
    "clean": true
   },
   "src/tiny.mjs": {
-   "total": 48,
-   "killed": 33,
+   "total": 55,
+   "killed": 40,
    "ignored": 15,
    "clean": true
   },
   "src/memory.mjs": {
-   "total": 38,
-   "killed": 34,
+   "total": 39,
+   "killed": 35,
    "ignored": 4,
    "clean": true
   },
@@ -41,9 +41,9 @@
    "clean": true
   },
   "src/mind.mjs": {
-   "total": 34,
-   "killed": 31,
-   "ignored": 3,
+   "total": 55,
+   "killed": 51,
+   "ignored": 4,
    "clean": true
   },
   "src/peer.mjs": {
@@ -53,8 +53,8 @@
    "clean": true
   },
   "src/bundle.mjs": {
-   "total": 12,
-   "killed": 12,
+   "total": 17,
+   "killed": 17,
    "ignored": 0,
    "clean": true
   },
@@ -63,13 +63,37 @@
    "killed": 3,
    "ignored": 0,
    "clean": true
+  },
+  "src/v7.mjs": {
+   "total": 55,
+   "killed": 45,
+   "ignored": 10,
+   "clean": true
+  },
+  "src/recall.mjs": {
+   "total": 60,
+   "killed": 57,
+   "ignored": 3,
+   "clean": true
+  },
+  "src/fastmem.mjs": {
+   "total": 66,
+   "killed": 45,
+   "ignored": 21,
+   "clean": true
+  },
+  "src/gpucheck.mjs": {
+   "total": 26,
+   "killed": 24,
+   "ignored": 2,
+   "clean": true
   }
  },
  "nothingToMutate": {
   "genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs": "the estate genome's hook template, byte for byte; gated in estate-genome",
   "vendor/house/**": "the house kit and its ship gate, byte for byte; gated in house-standard",
   "vendor/light/**": "LIGHT (pinned by SHA-256 in vendor/light/SOURCE.json, held by test/light.test.mjs) and its store shim, byte for byte; the shim is mutation-gated in house-standard, the codec in konomium-vault",
-  "vendor/organs/**": "the five organs' gated kernels, byte for byte: pinned by SHA-256 in vendor/organs/SOURCE.json and held by test/organs.test.mjs; each is mutation-gated in its own repository (live-weights, femto-cube, world-engine, platonic-stitch, emergent-language)",
+  "vendor/organs/**": "the five organs' gated kernels, byte for byte: pinned by SHA-256 in vendor/organs/SOURCE.json and held by test/organs.test.mjs; each is mutation-gated in its own repository (live-weights, femto-cube, world-engine, platonic-stitch, emergent-language); live-weights' gpu.js (the WebGPU kernel in WGSL) and femto-cube's bpe.mjs are pinned the same way, and gpu.js is, as in its own repository, not mutation-gated: claim U10 holds it to the gated CPU kernel on every load",
   "page/app.js, page/worker.js, page/runner-tail.mjs, scripts/*.mjs": "the page glue (drawing, the worker's message plumbing, the command line, the build and the sealed run): not kernels; the page test builds the page and runs its script, the sealed run exercises every kernel it calls, and the offline runner is held to the in-page answers by claim U4"
  }
 }

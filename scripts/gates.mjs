@@ -27,7 +27,7 @@ export const NOTHING_TO_MUTATE = {
   'genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs': "the estate genome's hook template, byte for byte; gated in estate-genome",
   'vendor/house/**': 'the house kit and its ship gate, byte for byte; gated in house-standard',
   'vendor/light/**': 'LIGHT (pinned by SHA-256 in vendor/light/SOURCE.json, held by test/light.test.mjs) and its store shim, byte for byte; the shim is mutation-gated in house-standard, the codec in konomium-vault',
-  'vendor/organs/**': "the five organs' gated kernels, byte for byte: pinned by SHA-256 in vendor/organs/SOURCE.json and held by test/organs.test.mjs; each is mutation-gated in its own repository (live-weights, femto-cube, world-engine, platonic-stitch, emergent-language)",
+  'vendor/organs/**': "the five organs' gated kernels, byte for byte: pinned by SHA-256 in vendor/organs/SOURCE.json and held by test/organs.test.mjs; each is mutation-gated in its own repository (live-weights, femto-cube, world-engine, platonic-stitch, emergent-language); live-weights' gpu.js (the WebGPU kernel in WGSL) and femto-cube's bpe.mjs are pinned the same way, and gpu.js is, as in its own repository, not mutation-gated: claim U10 holds it to the gated CPU kernel on every load",
   'page/app.js, page/worker.js, page/runner-tail.mjs, scripts/*.mjs': 'the page glue (drawing, the worker\'s message plumbing, the command line, the build and the sealed run): not kernels; the page test builds the page and runs its script, the sealed run exercises every kernel it calls, and the offline runner is held to the in-page answers by claim U4',
 };
 

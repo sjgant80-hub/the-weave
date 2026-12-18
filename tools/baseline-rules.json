@@ -178,5 +178,215 @@
   "mutation": "< → <=",
   "match": "for (let j = 0; j < K; j++) Y[b * K + j] = e.z1[j] - e.z[j];",
   "reason": "the extra pass writes Y[b*K + K], which is the first number of the next row: it is overwritten when that row is filled (for the last row it is past the end of the array)"
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "> → >=",
+  "match": "let mx = 0; for (let i = 0; i < v.length; i++) { const a = M",
+  "reason": "an equal value replaces the maximum with itself: the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (let t = 0; t < T; t++) for (let j = 0; j < D; j++) m[j]",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (let j = 0; j < D; j++) m[j] /= T;",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (let i = 0; i < v.length; i++) q[i] = Math.round(v[i] / ",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "const v = new Float32Array(x.q.length); for (let i = 0; i < ",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "const unit = (v) => { let s = 1e-9; for (let i = 0; i < v.le",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (const v of V) for (let j = 0; j < D; j++) mu[j] += v[j]",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (const v of V) for (let j = 0; j < D; j++) sd[j] += (v[j",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "< → <=",
+  "match": "for (let j = 0; j < D; j++) sd[j] = Math.sqrt(sd[j]) + 1e-6;",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "v7.mjs",
+  "mutation": "|| → &&",
+  "match": "sims.sort((a, b) => b[0] - a[0] || a[1] - b[1]);",
+  "reason": "Array.prototype.sort is stable, so equal similarities stay in index order, which is what the second term spells out: the output is identical."
+ },
+ {
+  "source": "gpucheck.mjs",
+  "mutation": "> → >=",
+  "match": "for (let i = 0; i < cpu.loss.length; i++) { const d = Math.a",
+  "reason": "an equal value replaces the maximum with itself: the output is identical."
+ },
+ {
+  "source": "gpucheck.mjs",
+  "mutation": "> → >=",
+  "match": "for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i]",
+  "reason": "an equal value replaces the maximum with itself: the output is identical."
+ },
+ {
+  "source": "recall.mjs",
+  "mutation": "> → >=",
+  "match": "if (z < out.length) { const sp = out.lastIndexOf(' ', z); if",
+  "reason": "the cut is moved to the first character after a space, so the last space at or before the end of the cut is always before the start: the two comparisons give the same result."
+ },
+ {
+  "source": "recall.mjs",
+  "mutation": "< → <=",
+  "match": "for (const w of q) { const i = low.indexOf(w); if (i !== -1 ",
+  "reason": "at an equal position the same position is assigned again: the output is identical."
+ },
+ {
+  "source": "recall.mjs",
+  "mutation": "&& → ||",
+  "match": "const hits = search(index, q, pool).map(({ i }) => its[i]).f",
+  "reason": "a note whose text is not a string is dropped one step later by rank, which refuses a candidate with no text: the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": ">= → >",
+  "match": "for (let s = 0; s < filled; s++) { const tok = recent[s]; if",
+  "reason": "character 0 then takes the slow path, which projects the slot from its stored embedding and gives the same numbers as the table: the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": ">= → >",
+  "match": "const gate = (gi, name) => { let a = gb[gi]; for (let s = 0;",
+  "reason": "character 0 then takes the slow path, which projects the slot from its stored embedding and gives the same numbers as the table: the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const proj = (W) => { const o = new Float32Array(V * d); for",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "['eta', 'alpha', 'beta'].forEach((g, gi) => { for (let s = 0",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const slow = (W, s, out) => { const x = hist[s]; for (let i ",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let s = 0; s < filled; s++) { const tok = recent[s]; if",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const unit = (x) => { let s = 1e-6; for (let i = 0; i < d; i",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const readM1 = (x, into) => { into.fill(0); for (let i = 0; ",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const readM2 = (a, out) => { out.fill(0); for (let i = 0; i ",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let j = 0; j < d; j++) dp[j] = 2 * (pr[j] - v[j]);",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let i = 0; i < h; i++) {",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let j = 0; j < h; j++) act2[j] = Math.tanh(act2[j]);",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "const h0 = hist[0]; for (let j = 0; j < d; j++) z[j] = pr[j]",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let j = 0; j < V; j++) logits[j] = hb[j];",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "< → <=",
+  "match": "for (let i = 0; i < d; i++) { const zi = z[i], o = i * V; fo",
+  "reason": "the extra pass writes one element past the end of a typed array, which does nothing (and no later line reads it): the output is identical."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "&& → ||",
+  "match": "const tablesOf = (model) => { const P = model && model.P; if",
+  "reason": "the model is checked again inside tables() and fastRunner catches any exception: a model that is not ttt or frozen, or has no parameters, still gives null."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "|| → &&",
+  "match": "const tablesOf = (model) => { const P = model && model.P; if",
+  "reason": "the model is checked again inside tables() and fastRunner catches any exception: a model that is not ttt or frozen, or has no parameters, still gives null."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "|| → &&",
+  "match": "if (!a || !b || !Array.isArray(ids) && !ArrayBuffer.isView(i",
+  "reason": "a missing runner or a character outside the alphabet makes step return null, which the next line refuses: the same answer one line later."
+ },
+ {
+  "source": "fastmem.mjs",
+  "mutation": "|| → &&",
+  "match": "if (!x || !y) return { ok: false, logit: Infinity, state: In",
+  "reason": "a missing runner or a character outside the alphabet makes step return null, which the next line refuses: the same answer one line later."
+ },
+ {
+  "source": "mind.mjs",
+  "mutation": "|| → &&",
+  "match": "if (!v.rd || v.rdN !== have.length) { v.rd = fitReader(have.",
+  "reason": "the reader is set to null whenever notes are attached or the mind learns, so a cached reader whose count differs from the notes' never exists: the output is identical."
  }
 ]
