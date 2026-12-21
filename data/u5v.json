@@ -4,12 +4,16 @@
  "offSite": 0,
  "userTextInUrls": 0,
  "afterLoadCalls": 0,
- "cosMin": 0.9989808211312131,
- "cosMean": 0.9997300479935115,
+ "cosMin": 1,
+ "cosMean": 1,
+ "runVsRef": 1,
+ "runVsRefMean": 1,
  "sameTop": 1,
- "notesCompared": 5,
- "topsCompared": 5,
- "bytes": null,
+ "notesCompared": 30,
+ "reference": {
+  "at": "2026-12-21T13:13:41.156Z",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.39161.4 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+ },
  "files": [
   "manifest.json",
   "tok/vocab.json",
@@ -22,59 +26,28 @@
   "ort/ort.wasm.min.mjs",
   "ort/ort-wasm-simd-threaded.mjs"
  ],
- "loadMs": 149735,
+ "loadMs": 326045,
  "status": "Vertex 7 is loaded and has read your notes. When the tiny node is unsure, it reads the question and the big node answers with it.",
  "answers": [
   {
-   "ms": 1908,
+   "ms": 2319,
    "netDuring": 0,
-   "status": "Quoted Coral Reefs (pg2690) · note 0, in 1.78 s.",
+   "status": "Quoted Coral Reefs (pg2690) · note 0, in 1.83 s.",
    "route": "TINY Coral Reefs 100% · entropy 0.00 vs gate 0.45 → SETTLED"
   },
   {
-   "ms": 859,
+   "ms": 810,
    "netDuring": 0,
    "status": "It does not have that in your notes, and it says so.",
    "route": "TINY Coral Reefs 100% · entropy 0.00 vs gate 0.38 → SETTLED"
   },
   {
-   "ms": 816,
+   "ms": 1309,
    "netDuring": 0,
    "status": "It does not have that in your notes, and it says so.",
    "route": "TINY It Never Can Happen Again 100% · entropy 0.00 vs gate 0.32 → SETTLED"
   }
  ],
- "at": "2026-12-18T06:16:16.979Z",
- "wasmParity": {
-  "rows": [
-   {
-    "id": 0,
-    "pageVsWasm": 1,
-    "pageVsNative": 0.9989808211312131
-   },
-   {
-    "id": 6,
-    "pageVsWasm": 1,
-    "pageVsNative": 1
-   },
-   {
-    "id": 12,
-    "pageVsWasm": 1,
-    "pageVsNative": 0.999669418836344
-   },
-   {
-    "id": 18,
-    "pageVsWasm": 1,
-    "pageVsNative": 1
-   },
-   {
-    "id": 24,
-    "pageVsWasm": 1,
-    "pageVsNative": 1
-   }
-  ],
-  "cosMinPageVsWasm": 1,
-  "cosMinPageVsNative": 0.9989808211312131,
-  "note": "the page is bit-for-bit onnxruntime-web wasm; the native runtime differs from wasm in the int8 dynamic quantisation on some notes"
- }
+ "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.39161.4 Chrome/156.0.8078.129 Safari/537.36 MSIX",
+ "at": "2026-12-21T13:18:52.667Z"
 }

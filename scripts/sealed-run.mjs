@@ -35,7 +35,7 @@ const set = loadSet(SET), { books, topics, items, backlog, held } = set, corpus 
 const run = { v: 'the-weave-run/2', cfg: CFG, at: new Date().toISOString(), model: sha(readFileSync(MODEL)), corpus: { set: SET, sha256: sha(corpus), topics, books: books.map((b) => b.pg), backlog: backlog.length, held: held.length, chars: backlog.reduce((s, x) => s + x.text.length, 0) } };
 log('corpus', SET, topics.length, 'topics', backlog.length, 'backlog', held.length, 'held');
 // vertex 7's readings of every note (scripts/v7-embed.mjs), by the SHA-256 of the note's text
-const v7file = `data/v7-${SET}.json`, v7data = existsSync(v7file) ? JSON.parse(readFileSync(v7file, 'utf8')) : null, keyOf = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16);
+const v7file = existsSync(`data/v7-${SET}-wasm.json`) ? `data/v7-${SET}-wasm.json` : `data/v7-${SET}.json`, v7data = existsSync(v7file) ? JSON.parse(readFileSync(v7file, 'utf8')) : null, keyOf = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16);
 const vecOf = (t) => { const e = v7data && v7data.notes[keyOf(t)]; return e ? { q: dec(e[2], Int8Array), s: e[0], T: e[1] } : null; };
 if (v7data) { run.v7 = { file: v7file, sha256: sha(readFileSync(v7file)), model: v7data.model, runtime: v7data.runtime, layer: v7data.layer, maxlen: v7data.maxlen, notes: Object.keys(v7data.notes).length }; log('vertex 7 readings', run.v7.notes, run.v7.runtime); }
 const withV7 = (m) => { if (!v7data) return m; M.attachV7(m, new Map(backlog.map((x) => [x.id, vecOf(x.text)]))); for (const q of held) M.setQuestionV7(m, q.text, vecOf(q.text)); return m; };
@@ -53,24 +53,36 @@ if (ONLY.includes('U1')) {
     const c = bits(mem, 'carried'), f = bits(mem, 'frozen'), r = bits(mem, 'fresh');
     curve.push({ turn: t, chars: mem.chars, carried: c.bits, frozen: f.bits, reset: r.bits, carriedAcc: c.acc, frozenAcc: f.acc, resetAcc: r.acc });
   }
-  // recall of earlier material: the characters of words (6+ letters) that the session has read before, from their third letter on
-  const recall = { carried: 0, frozen: 0, reset: 0, n: 0 };
-  const { encode } = await import('../vendor/organs/live-weights/tasks.mjs');
-  for (const p of probes) {
-    const txt = p.text, ids = encode(txt.replace(/\s+/g, ' ').trim() + '\n'), mask = new Uint8Array(ids.length);
-    for (const m of txt.matchAll(/[A-Za-z]{6,}/g)) if (seen.has(m[0].toLowerCase())) for (let i = m.index + 2; i < m.index + m[0].length; i++) mask[i] = 1;
-    for (const mode of ['carried', 'frozen', 'reset']) {
-      const { runner } = await import('../vendor/organs/live-weights/fused.mjs');
-      const r = runner({ ...model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? mem.snap : undefined });
-      for (let t = 0; t + 1 < ids.length; t++) {
-        const lg = r.step(ids[t], true); let mx = -Infinity; for (const x of lg) if (x > mx) mx = x; let s = 0; for (const x of lg) s += Math.exp(x - mx);
-        if (mask[t + 1]) { recall[mode] += (Math.log(s) + mx - lg[ids[t + 1]]) / Math.LN2; if (mode === 'carried') recall.n++; }
+  // recall of earlier material: the characters of words (6+ letters) that the session has read before, from their third letter on. Round 4: the same session is made on EVERY
+  // book of the set that has the notes for it (ten turns of two notes, twelve probes) and the characters are pooled: that pool is the U1R verdict (u1.recallAll); book 0's own is kept (u1.recall)
+  const { encode } = await import('../vendor/organs/live-weights/tasks.mjs'), { engineOf } = await import('../src/fastmem.mjs');
+  const recallOf = (m, probeItems, seenWords) => {
+    const rc = { carried: 0, frozen: 0, reset: 0, n: 0 };
+    for (const p of probeItems) {
+      const txt = p.text, ids = encode(txt.replace(/\s+/g, ' ').trim() + '\n'), mask = new Uint8Array(ids.length);
+      for (const w of txt.matchAll(/[A-Za-z]{6,}/g)) if (seenWords.has(w[0].toLowerCase())) for (let i = w.index + 2; i < w.index + w[0].length; i++) mask[i] = 1;
+      for (const mode of ['carried', 'frozen', 'reset']) {
+        const r = engineOf('fast')({ ...model, kind: mode === 'frozen' ? 'frozen' : 'ttt' }, { f32: true, from: mode === 'carried' ? m.snap : undefined });
+        for (let t = 0; t + 1 < ids.length; t++) {
+          const lg = r.step(ids[t], true); let mx = -Infinity; for (const x of lg) if (x > mx) mx = x; let sm = 0; for (const x of lg) sm += Math.exp(x - mx);
+          if (mask[t + 1]) { rc[mode] += (Math.log(sm) + mx - lg[ids[t + 1]]) / Math.LN2; if (mode === 'carried') rc.n++; }
+        }
       }
     }
+    return rc;
+  };
+  const recall = recallOf(mem, probes, seen), pooled = { ...recall }, perBook = [{ book: books[0].pg, n: recall.n, carried: recall.carried / recall.n, frozen: recall.frozen / recall.n, reset: recall.reset / recall.n }];
+  for (let tpc = 1; tpc < topics.length; tpc++) {
+    const di = items.filter((x) => x.topic === tpc); if (di.length < S.turns * S.itemsPerTurn + S.probes) continue;
+    const m2 = MEM.newMemory(model), seen2 = new Set();
+    for (const it of di.slice(0, S.turns * S.itemsPerTurn)) { MEM.read(m2, it.text); for (const w of it.text.match(/[A-Za-z]{6,}/g) || []) seen2.add(w.toLowerCase()); }
+    const rb = recallOf(m2, di.slice(S.turns * S.itemsPerTurn, S.turns * S.itemsPerTurn + S.probes), seen2);
+    for (const k of ['carried', 'frozen', 'reset', 'n']) pooled[k] += rb[k];
+    perBook.push({ book: books[tpc].pg, n: rb.n, carried: rb.carried / rb.n, frozen: rb.frozen / rb.n, reset: rb.reset / rb.n });
   }
   const late = curve.filter((c) => c.turn >= 3);
-  run.u1 = { book: bk.pg, curve, last: curve[curve.length - 1], aheadShare: late.filter((c) => c.carried < c.frozen).length / late.length, recall: { n: recall.n, carried: recall.carried / recall.n, frozen: recall.frozen / recall.n, reset: recall.reset / recall.n } };
-  log('U1', JSON.stringify(curve[curve.length - 1]), JSON.stringify(run.u1.recall));
+  run.u1 = { book: bk.pg, curve, last: curve[curve.length - 1], aheadShare: late.filter((c) => c.carried < c.frozen).length / late.length, recall: { n: recall.n, carried: recall.carried / recall.n, frozen: recall.frozen / recall.n, reset: recall.reset / recall.n }, recallAll: { books: perBook.length, n: pooled.n, carried: pooled.carried / pooled.n, frozen: pooled.frozen / pooled.n, reset: pooled.reset / pooled.n }, perBook };
+  log('U1', JSON.stringify(curve[curve.length - 1]), JSON.stringify(run.u1.recall), 'pooled', JSON.stringify(run.u1.recallAll));
 }
 
 // ---- the mind over the whole backlog, read in order -----------------------------------------------------------------------------------

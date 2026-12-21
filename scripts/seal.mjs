@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 // every file that can change a result: the kernels, the claims, the sealed run's own script and its corpus tools, the book index, the model the
 // memory runs on, the pin of the five organs' kernels
-export const sealed = () => [...readdirSync('src').filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), 'CLAIMS.md', 'scripts/sealed-run.mjs', 'scripts/sets.mjs', 'scripts/qgen.mjs', 'scripts/v7-embed.mjs', 'tools/corpus.mjs', 'tools/prep-books.mjs', 'tools/v7.mjs', 'data/books-index.json', 'data/models/weave-text.json', 'data/v7-fresh.json', 'data/v7-r1.json', 'vendor/organs/SOURCE.json'];
+export const sealed = () => [...readdirSync('src').filter((f) => f.endsWith('.mjs')).sort().map((f) => `src/${f}`), 'CLAIMS.md', 'scripts/sealed-run.mjs', 'scripts/sets.mjs', 'scripts/qgen.mjs', 'scripts/v7-embed.mjs', 'scripts/make-ref.mjs', 'tools/train_memory.py', 'tools/corpus.mjs', 'tools/prep-books.mjs', 'tools/v7.mjs', 'data/books-index.json', 'data/models/weave-text.json', 'data/models/weave-text-r3.json', 'data/v7-fresh.json', 'data/v7-fresh-wasm.json', 'data/v7-r1.json', 'data/v7-r4-wasm.json', 'data/v7-browser-ref.json', 'vendor/organs/SOURCE.json'];
 if (process.argv[1] && process.argv[1].endsWith('seal.mjs')) {
   if (process.argv[2] === '--check') {
     if (!existsSync('SEAL.json')) { console.log('no seal yet: nothing sealed can have changed'); process.exit(0); }

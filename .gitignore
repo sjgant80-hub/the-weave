@@ -11,3 +11,4 @@ dist/u4-bundle.json
 .diag.log
 .walk.log
 .tinygate.out
+out4/

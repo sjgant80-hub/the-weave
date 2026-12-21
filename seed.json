@@ -29,6 +29,12 @@
             "carried": 3.5,
             "frozen": 5,
             "reset": 3.75
+          },
+          "recallAll": {
+            "n": 2000,
+            "carried": 3.5,
+            "frozen": 5,
+            "reset": 3.75
           }
         },
         "u2": {
@@ -117,7 +123,8 @@
           "userTextInUrls": 0,
           "afterLoadCalls": 0,
           "cosMin": 1,
-          "sameTop": 1
+          "sameTop": 1,
+          "runVsRef": 1
         }
       },
       "bad": {
@@ -130,6 +137,12 @@
           "aheadShare": 1,
           "recall": {
             "n": 280,
+            "carried": 3.5,
+            "frozen": 5,
+            "reset": 3.75
+          },
+          "recallAll": {
+            "n": 2000,
             "carried": 3.5,
             "frozen": 5,
             "reset": 3.75
@@ -221,7 +234,8 @@
           "userTextInUrls": 0,
           "afterLoadCalls": 0,
           "cosMin": 1,
-          "sameTop": 1
+          "sameTop": 1,
+          "runVsRef": 1
         }
       }
     }
@@ -238,6 +252,12 @@
         "aheadShare": 1,
         "recall": {
           "n": 280,
+          "carried": 3.5,
+          "frozen": 5,
+          "reset": 3.75
+        },
+        "recallAll": {
+          "n": 2000,
           "carried": 3.5,
           "frozen": 5,
           "reset": 3.75
@@ -329,7 +349,8 @@
         "userTextInUrls": 0,
         "afterLoadCalls": 0,
         "cosMin": 1,
-        "sameTop": 1
+        "sameTop": 1,
+        "runVsRef": 1
       }
     },
     "outOfLane": {

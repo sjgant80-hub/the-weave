@@ -1,0 +1,81 @@
+device cuda train chars 115578740 dev chars 18389793
+start eval {'carried': 2.89180883977126, 'frozen': 4.587894906269907, 'fresh': 2.985107353323608}
+start u1r {'carried': 3.195622564287041, 'reset': 3.222342721928213, 'frozen': 4.168921917123764, 'chars': 3219.0, 'gainOverReset': 0.026720157641172193, 'gainOverFrozen': 0.9732993528367229}
+step 1 loss 2.9810 bpc  P=63 L=173 1s
+step 25 loss 2.9629 bpc  P=3865 L=134 27s
+step 50 loss 2.9374 bpc  P=192 L=141 57s
+step 75 loss 2.9222 bpc  P=29 L=150 88s
+step 100 loss 2.9119 bpc  P=187 L=110 118s
+step 125 loss 2.9130 bpc  P=10 L=147 151s
+step 150 loss 2.9064 bpc  P=27 L=100 195s
+step 175 loss 2.9019 bpc  P=0 L=227 232s
+step 200 loss 2.9221 bpc  P=12 L=130 264s
+step 225 loss 2.9137 bpc  P=469 L=170 294s
+step 250 loss 2.9245 bpc  P=3 L=149 329s
+eval 250 {'carried': 2.9044037097353903, 'frozen': 4.603459744631787, 'fresh': 2.907030035298885}
+u1r 250 {'carried': 3.0213256739171466, 'reset': 3.0645328989057963, 'frozen': 4.099724908854296, 'chars': 3219.0, 'gainOverReset': 0.043207224988649706, 'gainOverFrozen': 1.0783992349371494}
+best so far 250 0.043207224988649706
+step 275 loss 2.9341 bpc  P=0 L=137 467s
+step 300 loss 2.9048 bpc  P=0 L=239 491s
+step 325 loss 2.8982 bpc  P=1 L=249 525s
+step 350 loss 2.9004 bpc  P=23 L=99 558s
+step 375 loss 2.9125 bpc  P=6 L=170 590s
+step 400 loss 2.9067 bpc  P=151 L=134 618s
+step 425 loss 2.9113 bpc  P=3655 L=153 655s
+step 450 loss 2.8952 bpc  P=1 L=167 687s
+step 475 loss 2.9061 bpc  P=401 L=228 715s
+step 500 loss 2.9081 bpc  P=3304 L=186 747s
+eval 500 {'carried': 2.8961881414993367, 'frozen': 4.580537423972502, 'fresh': 2.892361334037157}
+u1r 500 {'carried': 3.039826235377737, 'reset': 3.069496026295159, 'frozen': 4.062645345774375, 'chars': 3219.0, 'gainOverReset': 0.029669790917421945, 'gainOverFrozen': 1.0228191103966382}
+step 525 loss 2.9149 bpc  P=0 L=157 870s
+step 550 loss 2.8879 bpc  P=3135 L=180 901s
+step 575 loss 2.8906 bpc  P=0 L=135 940s
+step 600 loss 2.8948 bpc  P=1 L=191 972s
+step 625 loss 2.8868 bpc  P=1747 L=102 1001s
+step 650 loss 2.8947 bpc  P=23 L=143 1027s
+step 675 loss 2.8850 bpc  P=209 L=225 1060s
+step 700 loss 2.8782 bpc  P=401 L=153 1093s
+step 725 loss 2.8679 bpc  P=12 L=201 1124s
+step 750 loss 2.8918 bpc  P=653 L=99 1148s
+eval 750 {'carried': 2.8823722592075747, 'frozen': 4.575216366746132, 'fresh': 2.877395038295942}
+u1r 750 {'carried': 3.0137170852342825, 'reset': 3.052312589108487, 'frozen': 4.054329889415981, 'chars': 3219.0, 'gainOverReset': 0.03859550387420452, 'gainOverFrozen': 1.0406128041816984}
+step 775 loss 2.8786 bpc  P=6 L=123 1262s
+step 800 loss 2.8757 bpc  P=27 L=225 1285s
+step 825 loss 2.8718 bpc  P=7 L=155 1311s
+step 850 loss 2.8777 bpc  P=1 L=146 1337s
+step 875 loss 2.8668 bpc  P=1 L=142 1360s
+step 900 loss 2.8785 bpc  P=10 L=201 1389s
+step 925 loss 2.8772 bpc  P=187 L=140 1416s
+step 950 loss 2.8947 bpc  P=0 L=100 1445s
+step 975 loss 2.8809 bpc  P=1354 L=151 1476s
+step 1000 loss 2.8690 bpc  P=34 L=134 1497s
+eval 1000 {'carried': 2.8708174113288747, 'frozen': 4.572795710935238, 'fresh': 2.874225011079576}
+u1r 1000 {'carried': 3.0138289535841354, 'reset': 3.051566229138298, 'frozen': 4.04170610708424, 'chars': 3219.0, 'gainOverReset': 0.03773727555416251, 'gainOverFrozen': 1.0278771535001043}
+step 1025 loss 2.8720 bpc  P=1 L=192 1612s
+step 1050 loss 2.8690 bpc  P=1 L=215 1635s
+step 1075 loss 2.8620 bpc  P=4 L=112 1660s
+step 1100 loss 2.8596 bpc  P=780 L=208 1680s
+step 1125 loss 2.8489 bpc  P=1469 L=104 1710s
+step 1150 loss 2.8594 bpc  P=1188 L=213 1742s
+step 1175 loss 2.8609 bpc  P=76 L=236 1765s
+step 1200 loss 2.8602 bpc  P=4 L=170 1793s
+step 1225 loss 2.8587 bpc  P=242 L=103 1819s
+step 1250 loss 2.8577 bpc  P=0 L=184 1848s
+eval 1250 {'carried': 2.8713788056969536, 'frozen': 4.582562820656051, 'fresh': 2.8701309425779558}
+u1r 1250 {'carried': 2.963521177256815, 'reset': 3.012847308757077, 'frozen': 4.043633224154395, 'chars': 3219.0, 'gainOverReset': 0.049326131500261994, 'gainOverFrozen': 1.0801120468975802}
+best so far 1250 0.049326131500261994
+step 1275 loss 2.8492 bpc  P=114 L=131 1963s
+step 1300 loss 2.8486 bpc  P=2770 L=120 1994s
+step 1325 loss 2.8463 bpc  P=194 L=218 2021s
+step 1350 loss 2.8798 bpc  P=673 L=243 2044s
+step 1375 loss 2.8553 bpc  P=288 L=177 2077s
+step 1400 loss 2.8633 bpc  P=2016 L=121 2107s
+step 1425 loss 2.8622 bpc  P=2537 L=163 2137s
+step 1450 loss 2.8725 bpc  P=0 L=171 2161s
+step 1475 loss 2.8615 bpc  P=706 L=160 2190s
+step 1500 loss 2.8537 bpc  P=21 L=199 2221s
+eval 1500 {'carried': 2.8615050882304374, 'frozen': 4.584960817752694, 'fresh': 2.862718597814925}
+u1r 1500 {'carried': 2.9891809541813523, 'reset': 3.0351802038709526, 'frozen': 4.04388497235973, 'chars': 3219.0, 'gainOverReset': 0.04599924968960023, 'gainOverFrozen': 1.0547040181783776}
+final eval {'carried': 2.8507844260763737, 'frozen': 4.554385580848568, 'fresh': 2.8899142412681504}
+final u1r {'carried': 2.972246726764753, 'reset': 3.017703768113519, 'frozen': 4.042754904292174, 'chars': 6477.0, 'gainOverReset': 0.04545704134876605, 'gainOverFrozen': 1.070508177527421}
+done

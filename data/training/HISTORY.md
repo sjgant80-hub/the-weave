@@ -37,3 +37,29 @@ from earlier turns. The training windows reward every character equally; nothing
 contained. Round 3 would pick windows that repeat prefix terms and score those characters.
 
 GPU: one rented RTX 3090, about an hour and a half, about $0.3.
+
+## Round 3 (the weave's fourth experiment round) · retrain for U1R: a loss that scores repeated prefix terms
+Named cause (rounds 2 and 3): the training windows reward every character equally, so a word the prefix held earns the carried state nothing extra: on the sealed
+sets the carried memory beat a reset one by under 0.02 bits on those characters (bar 1/16).
+Substrate changed: TRAINING. `tools/train_memory.py` gained `--lam` (the weight of a character of a word of six letters or more that the prefix held, from the third
+letter on, over the weight of any other character), `--rich` (the share of windows chosen, best of `--tries`, for how many such characters they hold) and an
+evaluation of the U1R measure itself on dev windows (a 5,000-character prefix, then a note-sized window). Eight books of the train bin were held out (bin `r4`,
+`tools/prep-books.mjs --r4`; a book's twin editions dropped), so the model under test has never seen the books it is sealed on. Initial weights: the round-2 model
+(d = 64, h = 128, S = 6). Dev books only for every choice.
+
+Dev, through the sealed run's own U1 session (ten turns of two notes on book 0; the U1R characters pooled over a session on each of the eight dev books, 3,120 characters),
+after each arm; start (round 2's model) pooled reset minus carried about 0.02:
+
+| arm | loss | steps | dev U1R pooled | U1 (carried / reset, book 0; bar 0.9961) |
+| --- | --- | --- | --- | --- |
+| B (control) | round-2 loss and windows | 1,500 | (0.012 in training's own eval) | |
+| A | lam 4, rich 0.7 | 1,500 | 0.043 | 0.9942 |
+| **C** | **lam 12, rich 0.9** | **1,500** | **0.049** | **0.9954** |
+| C2 | C, 1,500 more steps | 1,500 | 0.048 | 0.9964 (fails U1) |
+| E | lam 24, rich 1.0 | 1,500 | 0.053 | 1.0002 (fails U1) |
+
+(Arms D, E and C2 were started with the first copy of the script on the pod, which had `--lam` and `--rich` but not yet `--longp` and `--grow-*`: D, E, C2 ran without
+them; D is C again at another seed and batch.) The control, with the same start, data and steps, gains nothing: the loss, not the extra steps, moves the number. A heavier loss
+buys more U1R and costs U1 (the carried state stops beating a reset one on ordinary text), so the model of this round is **arm C**: the most U1R of the arms that keep U1.
+Nothing reaches the bar on dev (1/16 = 0.0625): the substrate this round changes is the loss, and the loss alone gets to about 0.05.
+GPU: one rented RTX A4500 (community cloud, 0.19 an hour) for about three hours in all.

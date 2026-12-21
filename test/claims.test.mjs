@@ -4,7 +4,7 @@ import K, { CLAIMS, verdicts, receipts, value, holds } from '../src/claims.mjs';
 
 // a run in which every claim passes with room to spare; every number is dyadic so a bar can be hit exactly
 const FIX = () => ({
-  u1: { last: { carried: 3, frozen: 5, reset: 3.25 }, aheadShare: 1, recall: { n: 280, carried: 3.5, frozen: 5, reset: 3.75 } },
+  u1: { last: { carried: 3, frozen: 5, reset: 3.25 }, aheadShare: 1, recall: { n: 280, carried: 3.5, frozen: 5, reset: 3.75 }, recallAll: { n: 2000, carried: 3.5, frozen: 5, reset: 3.75 } },
   u2: { n: 200, escalated: 50, tinyAcc: 0.5, bigAcc: 0.75, gateAcc: 0.625, randomAcc: 0.5, tinyOnSettled: 0.75, tinyOnEscalated: 0.25, opsGate: 100, opsBig: 800, opsTiny: 10, tinyBytes: 16000, bigBytes: 130000 },
   u3: { n: 60, coldReads: 1, coldRightGroup: 0.5, warmAnswers: 1, plannedAcc: 0.5, randomAcc: 0.25, meanSpent: 1000, readAllChars: 160000, readAllAcc: 0.75 },
   u4: { answersSame: 1, bigSame: 1, memorySame: true, tinySame: true, tamperRefused: true, runnerSame: 1, bytes: 1000 },
@@ -14,7 +14,7 @@ const FIX = () => ({
   u8: { nAnswerable: 64, nUnanswerable: 64, answered: 1, namesSource: 1, grounded: 1, refused: 1, refusedBare: 0, invented: 0, turnsAdapted: 1, turnsSame: 1 },
   u9: { n: 24, median: 1, baselineMedian: 4, readRate: 4000, baselineReadRate: 1000, agreeLogit: 0.0005, agreeState: 0.0005 },
   u10: { adapter: 1, texts: 5, agree: 1, maxLoss: 0.001, maxState: 0.001, fallback: 1, cpuMs: 50, gpuMs: 25 },
-  u5v: { requests: 6, nonGet: 0, offSite: 0, userTextInUrls: 0, afterLoadCalls: 0, cosMin: 1, sameTop: 1 },
+  u5v: { requests: 6, nonGet: 0, offSite: 0, userTextInUrls: 0, afterLoadCalls: 0, cosMin: 1, runVsRef: 1, sameTop: 1 },
 });
 const get = (o, p) => p.split('.').reduce((x, k) => x[k], o);
 const set = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((x, k) => x[k], o)[last] = v; return o; };
@@ -34,7 +34,7 @@ test('with no run every claim is pending: never passed, never failed, by default
   assert.deepEqual(receipts(null), []); assert.deepEqual(receipts(7), []); assert.deepEqual(receipts({}), []);
   const half = FIX(); delete half.u5; delete half.u3;
   assert.deepEqual(verdicts(half).map((v) => [v.id, v.pass]), [['U1', true], ['U1R', true], ['U2', true], ['U3', null], ['U4', true], ['U5', null], ['U6', true], ['U7', true], ['U8', true], ['U9', true], ['U10', true], ['U5V', true]]);
-  assert.equal(receipts(half).length, 8);
+  assert.equal(receipts(half).length, 9);
 });
 // every check of every claim: exactly at its bar passes, one step beyond fails, and only that claim moves
 for (const c of CLAIMS) {
@@ -73,9 +73,9 @@ test('value and holds', () => {
 });
 test('receipts are the page numbers, each from the run', () => {
   const rc = receipts(FIX());
-  assert.deepEqual(rc.map((r) => [r.was, r.now]), [['5.00', '3.00'], ['50%', '63%'], ['160k', '1k'], ['saved', 'identical'], ['12', '0'], ['20.00 B', '2.00 B'], ['1%', '25%'], ['0%', '100%'], ['4.00 s', '1.00 s'], ['50.00 ms', '25.00 ms']]);
-  assert.match(rc[1].label, /25%/); assert.match(rc[2].label, /50%.*25%/);
-  const noLast = FIX(); delete noLast.u1.last; assert.equal(receipts(noLast).length, 9);
+  assert.deepEqual(rc.map((r) => [r.was, r.now]), [['5.00', '3.00'], ['3.75', '3.50'], ['50%', '63%'], ['160k', '1k'], ['saved', 'identical'], ['12', '0'], ['20.00 B', '2.00 B'], ['1%', '25%'], ['0%', '100%'], ['4.00 s', '1.00 s'], ['50.00 ms', '25.00 ms']]);
+  assert.match(rc[2].label, /25%/); assert.match(rc[3].label, /50%.*25%/);
+  const noLast = FIX(); delete noLast.u1.last; assert.equal(receipts(noLast).length, 10);
   assert.equal(K.verdicts, verdicts);
 });
 

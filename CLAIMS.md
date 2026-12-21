@@ -148,6 +148,33 @@ re-measured too; it was red and the memory model is not retrained this round, se
   round of its own. It is re-measured and shown, red or not.
 - The WebGPU kernel (`gpu.js`) is vendored byte for byte and, like the original, not mutation-gated.
 
+## Round 4: the training round (made after round 3's run, before round 4's)
+
+Round 3 left two reds. **U1R** (the carried memory beats a reset one by under 0.02 bits on words an earlier turn held; bar 1/16): its named cause is that the training
+windows reward every character equally, so a repeated prefix term earns the carried state nothing extra. **U5V** (the page's vertex-7 vectors against the sealed run's native
+vectors: cosine 0.99898, bar 0.999): its named cause is that the sealed vectors were made by another runtime than the page's. Round 4 fixes exactly those two.
+
+**Substrate: training.** (1) The memory model is retrained on a GPU (`tools/train_memory.py`, a rented RTX A4500, about $0.6 in all) from round 2's weights, with a loss that
+weights the characters of words the prefix held (six letters or more, from the third letter on) 13 times a character of anything else (`--lam 12`), on windows chosen, nine in
+ten, for how many such characters they hold (`--rich 0.9`), 1,500 steps. The model that is sealed is that arm, chosen on the dev books by the most U1R among the arms that keep
+U1 (`data/training/HISTORY.md` holds every arm); a control arm with the same start, data and steps and round 2's loss is in the record. (2) Vertex 7's readings the sealed run
+uses are made by the wasm runtime the page runs (`scripts/v7-embed.mjs`, one thread), and a **browser reference** is frozen first: `data/v7-browser-ref.json`, thirty notes read
+by the page's own worker in a real browser. The live page is held to it after the run.
+
+**The fresh set.** The primary set is `r4`: eight books of the train bin held OUT of the retraining (`tools/prep-books.mjs --r4`; no twin edition of them left in training),
+so the model under test has never seen them: pg40236 (Franklin), pg2739 (Darwin's letters), pg57634 (James), pg53791 (Plato's works), pg75915 (Freud on wit), pg5683 (Kant),
+pg1735 (Plato's Sophist), pg67332 (Freud). 610 notes, 407 loaded and 203 held out. Round 3's set (`fresh`) and round 1's are secondary checks only.
+
+**The claims.** Bars and wording of U1 to U9, U10 and U5 are unchanged. Registered changes, before the run:
+- **U1R** is judged on the characters pooled over a session on every book of the set (ten turns of two notes, twelve probes, per book: `u1.recallAll`), not on book 0 alone.
+  The bars are the same numbers: carried at least 1/8 of a bit under frozen and at least 1/16 of a bit under reset. Book 0's own number is kept (`u1.recall`).
+- **U5V** gains one check: the vectors the sealed run uses are within 0.999 cosine of the browser reference (`u5v.runVsRef`), and the page's own session (taken on the live page
+  after the run) is held to the same reference (`u5v.cosMin`). The other checks of the claim are as they were.
+- U1 is re-measured with the new model and must still pass; so must every claim that reads the memory.
+
+**What round 4 does not change.** The memory's size (d = 64, h = 128, S = 6) and the kernels are round 2's. If U1R is red at the end of this round, its next cause names itself
+from the numbers, and the next round changes a different substrate (the layer's size or history).
+
 ## What is not claimed
 
 One sealed run is one sealed run. It says nothing about other inputs. The memory model reads characters: it remembers
