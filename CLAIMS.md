@@ -161,8 +161,9 @@ U1 (`data/training/HISTORY.md` holds every arm); a control arm with the same sta
 uses are made by the wasm runtime the page runs (`scripts/v7-embed.mjs`, one thread), and a **browser reference** is frozen first: `data/v7-browser-ref.json`, thirty notes read
 by the page's own worker in a real browser. The live page is held to it after the run.
 
-**The fresh set.** The primary set is `r4`: eight books of the train bin held OUT of the retraining (`tools/prep-books.mjs --r4`; no twin edition of them left in training),
-so the model under test has never seen them: pg40236 (Franklin), pg2739 (Darwin's letters), pg57634 (James), pg53791 (Plato's works), pg75915 (Freud on wit), pg5683 (Kant),
+**The fresh set.** The primary set is `r4`: eight books of the train bin held OUT of the retraining (`tools/prep-books.mjs --r4`; no twin edition of them left in training).
+The retrained model never read them in this round; the round-2 weights it starts from did, once, among the 52 million characters of that run, and U1R measures a layer that
+recalls what the prefix held, which a book read in training does not supply. Round 3's set, which no model was ever trained on, is run beside it. The eight books: pg40236 (Franklin), pg2739 (Darwin's letters), pg57634 (James), pg53791 (Plato's works), pg75915 (Freud on wit), pg5683 (Kant),
 pg1735 (Plato's Sophist), pg67332 (Freud). 610 notes, 407 loaded and 203 held out. Round 3's set (`fresh`) and round 1's are secondary checks only.
 
 **The claims.** Bars and wording of U1 to U9, U10 and U5 are unchanged. Registered changes, before the run:

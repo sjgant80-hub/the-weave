@@ -44,7 +44,7 @@ sets the carried memory beat a reset one by under 0.02 bits on those characters 
 Substrate changed: TRAINING. `tools/train_memory.py` gained `--lam` (the weight of a character of a word of six letters or more that the prefix held, from the third
 letter on, over the weight of any other character), `--rich` (the share of windows chosen, best of `--tries`, for how many such characters they hold) and an
 evaluation of the U1R measure itself on dev windows (a 5,000-character prefix, then a note-sized window). Eight books of the train bin were held out (bin `r4`,
-`tools/prep-books.mjs --r4`; a book's twin editions dropped), so the model under test has never seen the books it is sealed on. Initial weights: the round-2 model
+`tools/prep-books.mjs --r4`; a book's twin editions dropped), so the retraining never reads the books it is sealed on (the round-2 weights it starts from did read them once). Initial weights: the round-2 model
 (d = 64, h = 128, S = 6). Dev books only for every choice.
 
 Dev, through the sealed run's own U1 session (ten turns of two notes on book 0; the U1R characters pooled over a session on each of the eight dev books, 3,120 characters),
