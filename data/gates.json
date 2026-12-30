@@ -1,12 +1,12 @@
 {
  "witness": "v0.6",
- "total": 474,
- "killed": 408,
+ "total": 475,
+ "killed": 409,
  "clean": true,
  "files": {
   "src/claims.mjs": {
-   "total": 22,
-   "killed": 22,
+   "total": 23,
+   "killed": 23,
    "ignored": 0,
    "clean": true
   },
