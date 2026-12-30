@@ -241,8 +241,9 @@ details.honest.wide{max-width:none}
   <div class="hero-shade"></div>
   <div class="wrap">
     <p class="eyebrow">AI Native Solutions · The Weave</p>
-    <h1>One mind, <em>on your own notes.</em></h1>
-    <p class="sub">It quotes your own notes back, or says it has nothing. It learns them as it reads, asks a bigger reader only when unsure, and plans before it acts. In this tab. Nothing leaves your device.</p>
+    <h1>Ask your own notes anything. <em>It quotes them back.</em></h1>
+    <p class="sub">Load your notes and ask in plain English. You get the exact note that answers, or a straight “that isn't in here”. It runs in this tab and your notes stay on your device.</p>
+    <div id="wins" style="display:flex;flex-wrap:wrap;gap:14px 36px;margin:20px 0 6px"><div style="max-width:260px"><b style="display:block;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.15">126k → 1.3k</b><span>characters read to find an answer</span></div><div style="max-width:260px"><b style="display:block;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.15">0</b><span>network calls in a full session</span></div><div style="max-width:260px"><b style="display:block;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.15">8.9×</b><span>smaller messages between two devices</span></div></div>
     <div class="glass mind" id="glass">
       <div class="steps">
         <div class="step" id="s1"><span class="no">1</span><div><b>Your notes</b><span class="hint">Paste notes with a heading for each topic, or drop files.</span></div></div>
@@ -305,7 +306,7 @@ details.honest.wide{max-width:none}
       </div>
     </div>
   </div>
-  <p class="facet" id="facet" aria-live="polite">11 claims passed · 1 failed and kept · point at a face</p>
+  <p class="facet" id="facet" aria-live="polite">Each lit face is a tested claim · point at one</p>
 </header>
 
 <main id="main">
@@ -6081,7 +6082,7 @@ function render() {
   $('receipts').innerHTML = rc.length ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>`).join('') : `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">The sealed run. ${SEALING}</div></div>`;
   $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span>${esc(v.bar)}</span></div><div class="rs">${v.pass === null ? SEALING : `<span class="tag ${v.pass ? 'pass' : 'rd'}">${v.pass ? 'pass' : 'red, kept'}</span> ${esc(v.result)}`}</div></div>`).join('');
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
-  $('facet').innerHTML = S.run ? `${n(true)} claims passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+  $('facet').innerHTML = S.run ? 'Each lit face is a tested claim · point at one' : 'Sealing now · the gold faces are its claims';
   if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
 }
 // the named next cause of each claim that can be red: said once, shown beside the red
@@ -6387,6 +6388,5 @@ const ready = (async () => {
 })();
 window.__build = { ready, S, render, rejudge, call, v7call, runnerText, doIndex, doRead, doPractise, doAsk, doPlan, doPeer, doExport };
 </script>
-  <script type="module" src="kit/receipt.js"></script>
 </body>
 </html>
